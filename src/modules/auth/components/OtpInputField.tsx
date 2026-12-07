@@ -29,7 +29,6 @@ export function OtpInputField({
       return;
     }
 
-    // Re-focus if RN still thinks it is focused after the soft keyboard was dismissed.
     if (input.isFocused()) {
       input.blur();
       requestAnimationFrame(() => {
