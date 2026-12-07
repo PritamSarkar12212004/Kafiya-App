@@ -1,13 +1,13 @@
 import { createStaticNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthStack } from '../stack/AuthAuthStack';
+import { useTheme } from '../theme';
 
 const RootStack = createNativeStackNavigator({
   initialRouteName: 'AuthStack',
   screenOptions: {
     headerShadowVisible: false,
     headerShown: false,
-    contentStyle: { backgroundColor: '#FFFFFF' },
   },
   screens: {
     AuthStack,
@@ -15,6 +15,9 @@ const RootStack = createNativeStackNavigator({
 });
 
 const Navigation = createStaticNavigation(RootStack);
-const RootNavigation = () => <Navigation />;
+const RootNavigation = () => {
+  const { theme } = useTheme();
+  return <Navigation theme={theme.navigation} />;
+};
 
 export default RootNavigation;
