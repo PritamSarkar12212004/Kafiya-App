@@ -1,4 +1,4 @@
-package com.kafiya
+package com.suyukt.kafiya
 
 import android.os.Bundle
 import com.facebook.react.ReactActivity

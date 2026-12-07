@@ -1,4 +1,4 @@
-package com.kafiya
+package com.suyukt.kafiya
 
 import android.app.Application
 import com.facebook.react.PackageList

@@ -8,10 +8,13 @@ import { GoogleAuthButton } from '../components/GoogleAuthButton';
 import { PhoneInputField } from '../components/PhoneInputField';
 import { useAuthForm } from '../hooks/useAuthForm';
 import { useAuthStyles } from '../styles/authStyles';
+import { useGoogleOneTapSignIn } from '../services/auth/hook/useGoogleOneTapSignIn';
 
 const AuthScreen = () => {
   const s = useAuthStyles();
   const form = useAuthForm();
+  const { signIn,error } = useGoogleOneTapSignIn();
+  console.log(error)
 
   return (
     <ScreenContainer edges={['top', 'bottom']}>
@@ -64,7 +67,7 @@ const AuthScreen = () => {
                 </AppText>
                 <View style={s.dividerLine} />
               </View>
-              <GoogleAuthButton onPress={form.onGooglePress} />
+              <GoogleAuthButton onPress={() => signIn()} />
             </View>
           </View>
           <View style={s.footer}>
