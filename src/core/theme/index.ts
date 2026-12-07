@@ -18,8 +18,10 @@ export { lightTheme, darkTheme, themes, getTheme, navigationTheme } from './pres
 export type { Theme } from './presets/theme';
 
 /* Themed UI Primitives */
-export { AppText } from './components/AppText';
-export type { AppTextProps, TextTone, TextVariant } from './components/AppText';
+export { AppText } from '../components/text';
+export type { AppTextProps, TextTone, TextVariant } from '../components/text';
+export { AppButton } from '../components/button';
+export type { AppButtonProps, ButtonSize, ButtonVariant } from '../components/button';
 export { ThemedStatusBar } from './components/ThemedStatusBar';
 
 /* Design Tokens */

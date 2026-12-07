@@ -1,28 +1,80 @@
 import React from 'react';
-import { View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { AppButton } from '../../../core/components/AppButton';
 import ScreenContainer from '../../../core/components/ScreenContainer';
-import { AppText, makeStyles } from '../../../core/theme';
+import { AppText } from '../../../core/theme';
+import { AuthHeader } from '../components/AuthHeader';
+import { GoogleAuthButton } from '../components/GoogleAuthButton';
+import { PhoneInputField } from '../components/PhoneInputField';
+import { useAuthForm } from '../hooks/useAuthForm';
+import { useAuthStyles } from '../styles/authStyles';
 
 const AuthScreen = () => {
-  const s = useStyles();
+  const s = useAuthStyles();
+  const form = useAuthForm();
 
   return (
     <ScreenContainer edges={['top', 'bottom']}>
-      <View style={s.content}>
-        <AppText variant="overline" tone="gold">
-          KAFIYA
-        </AppText>
-        <AppText variant="h1">Welcome, Barista</AppText>
-      </View>
+      <KeyboardAvoidingView
+        style={s.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={s.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View>
+            <AuthHeader />
+            <View style={s.hero}>
+              <AppText variant="overline" tone="gold">
+                BARISTA EDITION
+              </AppText>
+              <AppText variant="h1" style={s.heroTitle}>
+                Sign in to Kafiya
+              </AppText>
+              <AppText variant="body" tone="secondary" style={s.heroSubtitle}>
+                Save brew ratios, roast notes &amp; your signature recipes.
+              </AppText>
+            </View>
+            <View style={s.formSection}>
+              <AppText variant="label" tone="secondary">
+                Mobile Number
+              </AppText>
+              <PhoneInputField
+                value={form.phone}
+                isFocused={form.isFocused}
+                error={form.error}
+                onChangeText={form.onPhoneChange}
+                onFocus={form.onFocus}
+                onBlur={form.onBlur}
+                onSubmitEditing={form.onPhoneSubmit}
+              />
+              <AppButton
+                title="Continue with Phone"
+                onPress={form.onPhoneSubmit}
+                style={s.primaryBtn}
+                size="lg"
+              />
+              <View style={s.dividerRow}>
+                <View style={s.dividerLine} />
+                <AppText variant="caption" tone="tertiary">
+                  or
+                </AppText>
+                <View style={s.dividerLine} />
+              </View>
+              <GoogleAuthButton onPress={form.onGooglePress} />
+            </View>
+          </View>
+          <View style={s.footer}>
+            <AppText variant="caption" tone="tertiary" style={s.footerText}>
+              By continuing, you agree to our Terms &amp; Privacy Policy.
+            </AppText>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </ScreenContainer>
   );
 };
-
-const useStyles = makeStyles(t => ({
-  content: {
-    flex: 1,
-    paddingHorizontal: t.spacing.lg,
-  },
-}));
 
 export default AuthScreen;
