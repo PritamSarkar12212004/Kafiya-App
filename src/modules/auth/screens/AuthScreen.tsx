@@ -55,6 +55,7 @@ const AuthScreen = () => {
                 onPress={form.onPhoneSubmit}
                 style={s.primaryBtn}
                 size="lg"
+                disabled={!form.isPhoneValid}
               />
               <View style={s.dividerRow}>
                 <View style={s.dividerLine} />

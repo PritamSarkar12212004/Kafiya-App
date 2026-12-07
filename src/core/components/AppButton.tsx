@@ -20,9 +20,6 @@ export type AppButtonProps = Omit<PressableProps, 'style'> & {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Reusable themed button backed by `theme.styles` button recipes.
- */
 export function AppButton({
   title,
   variant = 'primary',

@@ -14,11 +14,6 @@ type PhoneInputFieldProps = {
   onBlur: () => void;
   onSubmitEditing: () => void;
 };
-
-/**
- * Sleek phone number input with country code prefix, focus highlight,
- * and inline validation error feedback.
- */
 export function PhoneInputField({
   value,
   isFocused,
@@ -38,7 +33,8 @@ export function PhoneInputField({
           s.inputBox,
           isFocused && s.inputBoxFocused,
           error ? s.inputBoxError : null,
-        ]}>
+        ]}
+      >
         <Phone
           size={16}
           color={isFocused ? theme.colors.accent : theme.colors.textTertiary}
@@ -62,18 +58,12 @@ export function PhoneInputField({
           placeholder="98765 43210"
           placeholderTextColor={theme.colors.textTertiary}
           keyboardType="phone-pad"
-          maxLength={12}
+          maxLength={10}
           returnKeyType="done"
           style={s.textInput}
           accessibilityLabel="Phone number"
         />
       </View>
-
-      {error ? (
-        <AppText variant="caption" tone="danger" style={s.errorText}>
-          {error}
-        </AppText>
-      ) : null}
     </View>
   );
 }

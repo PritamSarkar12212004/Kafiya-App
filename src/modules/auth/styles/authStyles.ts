@@ -82,10 +82,14 @@ export const useAuthStyles = makeStyles((t) => ({
     backgroundColor: t.colors.borderStrong,
   },
   textInput: {
-    ...t.text.body,
+    fontFamily: t.text.body.fontFamily,
+    fontSize: t.text.body.fontSize,
     flex: 1,
+    height: '100%',
     color: t.colors.text,
     paddingVertical: 0,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
   errorText: {
     marginTop: t.spacing.xs,

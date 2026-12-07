@@ -6,6 +6,7 @@ import {
   SafeAreaProvider,
 } from 'react-native-safe-area-context';
 import RootNavigation from './src/core/navigation/RootNavigation';
+import { IosPopupHost } from './src/core/components/IosPopupHost';
 import { ThemeProvider, ThemedStatusBar } from './src/core/theme';
 
 const App = () => {
@@ -15,6 +16,7 @@ const App = () => {
         <ThemeProvider>
           <ThemedStatusBar />
           <RootNavigation />
+          <IosPopupHost />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
