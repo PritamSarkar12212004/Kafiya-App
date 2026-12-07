@@ -116,6 +116,47 @@ export const useAuthStyles = makeStyles((t) => ({
     borderColor: t.colors.borderStrong,
   },
 
+  /* OTP */
+  otpRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: t.spacing.sm,
+  },
+  otpBox: {
+    flex: 1,
+    height: t.size.control + 4,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surfaceSunken,
+    borderWidth: t.size.border,
+    borderColor: t.colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  otpBoxFilled: {
+    backgroundColor: t.colors.surface,
+    borderColor: t.colors.borderStrong,
+  },
+  otpBoxActive: {
+    borderColor: t.colors.accent,
+    backgroundColor: t.colors.surface,
+  },
+  otpHiddenInput: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.01,
+    color: 'transparent',
+    backgroundColor: 'transparent',
+  },
+  otpMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: t.spacing.xs,
+  },
+
   /* Footer */
   footer: {
     paddingTop: t.spacing['2xl'],

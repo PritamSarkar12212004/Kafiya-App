@@ -7,7 +7,10 @@ type GoogleAuthButtonProps = {
   onPress: () => void;
 };
 
-export function GoogleAuthButton({ onPress }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({
+  onPress,
+  loading,
+}: GoogleAuthButtonProps & { loading: boolean }) {
   const s = useAuthStyles();
 
   return (
@@ -18,6 +21,7 @@ export function GoogleAuthButton({ onPress }: GoogleAuthButtonProps) {
       style={s.googleBtn}
       leftIcon={<GoogleLogo />}
       size="lg"
+      loading={loading}
     />
   );
 }

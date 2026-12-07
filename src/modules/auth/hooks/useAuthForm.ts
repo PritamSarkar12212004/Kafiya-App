@@ -4,11 +4,16 @@ import { popup } from '../../../core/store/popupStore';
 export const AUTH_COUNTRY_CODE = '+91';
 const MAX_PHONE_DIGITS = 10;
 
-export function useAuthForm() {
+type UseAuthFormOptions = {
+  onOtpSent?: (phone: string) => void;
+};
+
+export function useAuthForm(options: UseAuthFormOptions = {}) {
+  const { onOtpSent } = options;
   const [phone, setPhone] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
+  const [isLoading, setIsLoading] = useState(false);
   const digitsOnly = phone.replace(/\D/g, '');
   const isPhoneValid = digitsOnly.length === MAX_PHONE_DIGITS;
 
@@ -37,11 +42,12 @@ export function useAuthForm() {
       popup.error('Invalid Mobile Number', msg);
       return;
     }
-    popup.success(
-      'OTP Sent',
-      `Verification code sent to ${AUTH_COUNTRY_CODE} ${digitsOnly}.`,
-    );
-  }, [digitsOnly, isPhoneValid]);
+    setIsLoading(true);
+    setTimeout(() => {
+      setIsLoading(false);
+      onOtpSent?.(digitsOnly);
+    }, 800);
+  }, [digitsOnly, isPhoneValid, onOtpSent]);
 
   const onGooglePress = useCallback(() => {
     popup.info(
@@ -60,5 +66,6 @@ export function useAuthForm() {
     onBlur,
     onPhoneSubmit,
     onGooglePress,
+    isLoading,
   };
 }
