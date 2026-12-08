@@ -1,11 +1,17 @@
-import { View, Text } from 'react-native';
 import React from 'react';
+import { View } from 'react-native';
+import ScreenContainer from '../../../core/components/ScreenContainer';
+import { useScreenStyles } from '../shared/styles/screenStyle';
+import MainHeader from '../shared/components/headers';
 
 const DashBoard = () => {
+  const { mainScreen } = useScreenStyles();
+
   return (
-    <View>
-      <Text>DashBoard</Text>
-    </View>
+    <ScreenContainer edges={['bottom']}>
+      <MainHeader />
+      <View style={mainScreen} />
+    </ScreenContainer>
   );
 };
 

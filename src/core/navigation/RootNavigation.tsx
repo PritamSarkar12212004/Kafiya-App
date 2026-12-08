@@ -5,7 +5,7 @@ import { useTheme } from '../theme';
 import { MainStack } from '../stack/MainStack';
 
 const RootStack = createNativeStackNavigator({
-  initialRouteName: 'AuthStack',
+  initialRouteName: 'MainStack',
   screenOptions: {
     headerShadowVisible: false,
     headerShown: false,

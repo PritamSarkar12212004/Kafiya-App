@@ -30,7 +30,8 @@ const ScreenContainer = ({ children, edges = DEFAULT_EDGES, style }: Props) => {
         { backgroundColor: theme.colors.background },
         safeAreaStyle,
         style,
-      ]}>
+      ]}
+    >
       {children}
     </View>
   );

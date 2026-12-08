@@ -1,7 +1,6 @@
 import { makeStyles } from '../../../core/theme';
 
-
-export const useAuthStyles = makeStyles((t) => ({
+export const useAuthStyles = makeStyles(t => ({
   flex: {
     flex: 1,
   },

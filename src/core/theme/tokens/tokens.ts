@@ -1,10 +1,4 @@
-/**
- * Barrista — layout, shape, elevation, motion tokens.
- * One source of truth for spacing / radius / control heights / shadows.
- */
 import { StyleSheet, type ViewStyle } from 'react-native';
-
-/** 4pt rhythm with a few half-steps for tight UI. */
 export const spacing = {
   none: 0,
   '2xs': 2,
@@ -37,7 +31,6 @@ export const size = {
   hairline: StyleSheet.hairlineWidth,
   border: 1,
   borderThick: 2,
-  /** Minimum touch target. */
   touch: 44,
   controlSm: 40,
   control: 48,
@@ -121,7 +114,6 @@ export const darkShadow = {
   lg: shadowFor('#000000', 18, 34, 0.6, 12),
   gold: shadowFor('#C69A45', 8, 20, 0.35, 4),
 } as const;
-
 
 export type Spacing = typeof spacing;
 export type Radius = typeof radius;
