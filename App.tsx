@@ -10,6 +10,7 @@ import { IosPopupHost } from './src/core/components/IosPopupHost';
 import RootNavigation from './src/core/navigation/RootNavigation';
 import { ThemeProvider, ThemedStatusBar, useTheme } from './src/core/theme';
 import { queryClient } from './src/core/util/queryClient';
+import { AppErrorBoundary } from './src/core/wrapper/errors';
 
 const AppContent = () => {
   const { theme } = useTheme();
@@ -17,7 +18,9 @@ const AppContent = () => {
   return (
     <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
       <ThemedStatusBar />
-      <RootNavigation />
+      <AppErrorBoundary>
+        <RootNavigation />
+      </AppErrorBoundary>
       <IosPopupHost />
     </View>
   );
