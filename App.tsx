@@ -10,6 +10,8 @@ import {
 } from 'react-native-safe-area-context';
 import { CodePushUpdater } from './src/core/components/CodePushUpdater';
 import { IosPopupHost } from './src/core/components/IosPopupHost';
+import { MaintenanceOverlay } from './src/core/components/MaintenanceOverlay';
+import { useRealtimeSync } from './src/core/hooks/useRealtimeSync';
 import RootNavigation from './src/core/navigation/RootNavigation';
 import { authStore } from './src/core/store/authStore';
 import { localeStore } from './src/core/store/localeStore';
@@ -19,6 +21,7 @@ import { AppErrorBoundary } from './src/core/wrapper/errors';
 
 const AppContent = () => {
   const { theme } = useTheme();
+  useRealtimeSync();
 
   return (
     <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
@@ -28,6 +31,7 @@ const AppContent = () => {
       </AppErrorBoundary>
       <IosPopupHost />
       <CodePushUpdater />
+      <MaintenanceOverlay />
     </View>
   );
 };
