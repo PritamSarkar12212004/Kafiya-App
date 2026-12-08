@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Kafiya</string>
+    <string moduleConfig="true" name="CodePushDeploymentKey">V-2vF4FOwYpgi8BMg9c32MPkWdTZNkxaF_8DVg</string>
 </resources>

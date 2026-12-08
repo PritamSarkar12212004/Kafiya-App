@@ -1,12 +1,14 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import codePush from '@revopush/react-native-code-push';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   initialWindowMetrics,
   SafeAreaProvider,
 } from 'react-native-safe-area-context';
+import { CodePushUpdater } from './src/core/components/CodePushUpdater';
 import { IosPopupHost } from './src/core/components/IosPopupHost';
 import RootNavigation from './src/core/navigation/RootNavigation';
 import { authStore } from './src/core/store/authStore';
@@ -25,6 +27,7 @@ const AppContent = () => {
         <RootNavigation />
       </AppErrorBoundary>
       <IosPopupHost />
+      <CodePushUpdater />
     </View>
   );
 };
@@ -48,7 +51,9 @@ const App = () => {
   );
 };
 
-export default App;
+export default codePush({
+  checkFrequency: codePush.CheckFrequency.MANUAL,
+})(App);
 
 const styles = StyleSheet.create({
   root: {
