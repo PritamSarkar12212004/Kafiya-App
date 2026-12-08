@@ -6,7 +6,7 @@ import {
   ScrollView,
   View,
 } from 'react-native';
-import { AppButton } from '../../../core/components/AppButton';
+import { AppButton } from '../../../core/components/button';
 import ScreenContainer from '../../../core/components/ScreenContainer';
 import { popup } from '../../../core/store/popupStore';
 import { AppText } from '../../../core/theme';

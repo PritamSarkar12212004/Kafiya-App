@@ -1,53 +1,74 @@
-import { ActivityIndicator, Pressable, Text } from 'react-native';
-import { useTheme } from '../../theme/context/ThemeProvider';
-import {
-  buttonStyles,
-  getButtonColors,
-  getButtonSizeStyle,
-  getButtonStateStyle,
-} from './styles';
+import React from 'react';
+import { ActivityIndicator, Pressable } from 'react-native';
+import { AppText, useTheme, type TextTone } from '../../theme';
 import type { AppButtonProps } from './types';
 
-export const AppButton = ({
+/**
+ * Themed button — the only button implementation in the app.
+ *
+ * Variants: `primary` | `gold` | `secondary` | `ghost`
+ * Sizes: `sm` | `md` | `lg`
+ */
+export function AppButton({
   title,
   variant = 'primary',
   size = 'md',
   loading = false,
   disabled = false,
-  fullWidth = false,
+  leftIcon,
   style,
-  ...pressableProps
-}: AppButtonProps) => {
+  ...rest
+}: AppButtonProps) {
   const { theme } = useTheme();
+  const ts = theme.styles;
   const isDisabled = disabled || loading;
-  const colors = getButtonColors(theme, variant);
+
+  const variantStyle =
+    variant === 'gold'
+      ? ts.buttonGold
+      : variant === 'secondary'
+        ? ts.buttonSecondary
+        : variant === 'ghost'
+          ? ts.buttonGhost
+          : ts.buttonPrimary;
+
+  const sizeStyle =
+    size === 'sm' ? ts.buttonSm : size === 'lg' ? ts.buttonLg : ts.buttonMd;
+
+  const textTone: TextTone =
+    variant === 'secondary' ? 'text' : variant === 'ghost' ? 'accent' : 'onPrimary';
+
+  const spinnerColor =
+    textTone === 'onPrimary' ? theme.colors.onPrimary : theme.colors.accent;
 
   return (
     <Pressable
-      {...pressableProps}
+      {...rest}
+      disabled={isDisabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, busy: loading }}
-      disabled={isDisabled}
-      onPress={isDisabled ? undefined : pressableProps.onPress}
       style={({ pressed }) => [
-        buttonStyles.button,
-        getButtonSizeStyle(theme, size),
-        getButtonStateStyle(theme, variant, pressed, isDisabled, fullWidth),
+        ts.button,
+        variantStyle,
+        sizeStyle,
+        isDisabled && ts.buttonDisabled,
+        pressed &&
+          !isDisabled &&
+          (variant === 'primary' ? ts.buttonPrimaryPressed : ts.cardPressed),
         style,
-      ]}
-    >
-      {loading && <ActivityIndicator size="small" color={colors.foreground} />}
-      <Text
-        style={[
-          size === 'sm' ? theme.text.buttonSm : theme.text.button,
-          buttonStyles.label,
-          { color: colors.foreground },
-        ]}
-      >
-        {title}
-      </Text>
+      ]}>
+      {loading ? (
+        <ActivityIndicator size="small" color={spinnerColor} />
+      ) : (
+        <>
+          {leftIcon}
+          <AppText variant="button" tone={textTone}>
+            {title}
+          </AppText>
+        </>
+      )}
     </Pressable>
   );
-};
+}
 
 export default AppButton;

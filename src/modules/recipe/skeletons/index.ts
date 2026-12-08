@@ -1,0 +1,1 @@
+export { RecipeDetailSkeleton } from './RecipeDetailSkeleton';

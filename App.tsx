@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   initialWindowMetrics,
@@ -8,6 +9,7 @@ import {
 import { IosPopupHost } from './src/core/components/IosPopupHost';
 import RootNavigation from './src/core/navigation/RootNavigation';
 import { ThemeProvider, ThemedStatusBar, useTheme } from './src/core/theme';
+import { queryClient } from './src/core/util/queryClient';
 
 const AppContent = () => {
   const { theme } = useTheme();
@@ -25,9 +27,11 @@ const App = () => {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-        <ThemeProvider>
-          <AppContent />
-        </ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <AppContent />
+          </ThemeProvider>
+        </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

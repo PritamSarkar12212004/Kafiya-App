@@ -1,0 +1,115 @@
+/**
+ * @module core/api/client
+ *
+ * Axios instance bound to the Kafiya backend.
+ *
+ * - Dev: `localhost:4000` (works with `adb reverse tcp:4000 tcp:4000`).
+ * - Android emulator: automatically falls back to `10.0.2.2:4000` when the
+ *   first request fails without a response (adb reverse not active).
+ * - Production: {@link PROD_API_ORIGIN}.
+ *
+ * Every failure is normalized into {@link ApiError} so hooks/screens never
+ * have to inspect axios internals.
+ */
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { Platform } from 'react-native';
+import {
+  API_PREFIX,
+  API_TIMEOUT_MS,
+  DEV_API_ORIGIN,
+  EMULATOR_FALLBACK_ORIGIN,
+  PROD_API_ORIGIN,
+} from '../constants/api.constants';
+
+export const API_ORIGIN = __DEV__ ? DEV_API_ORIGIN : PROD_API_ORIGIN;
+
+let activeOrigin = API_ORIGIN;
+
+/** Current origin — may differ from {@link API_ORIGIN} after emulator fallback. */
+export const getApiOrigin = (): string => activeOrigin;
+
+export const getApiBaseUrl = (): string => `${activeOrigin}${API_PREFIX}`;
+
+export class ApiError extends Error {
+  readonly status: number | null;
+  readonly code: string | null;
+
+  constructor(message: string, status: number | null = null, code: string | null = null) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+
+  get isNotFound(): boolean {
+    return this.status === 404;
+  }
+
+  /** 4xx errors are deterministic — retrying them is pointless. */
+  get isClientError(): boolean {
+    return this.status !== null && this.status >= 400 && this.status < 500;
+  }
+}
+
+export const apiClient = axios.create({
+  baseURL: getApiBaseUrl(),
+  timeout: API_TIMEOUT_MS,
+  headers: { Accept: 'application/json' },
+});
+
+apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  config.baseURL = getApiBaseUrl();
+  return config;
+});
+
+type RetryableConfig = InternalAxiosRequestConfig & { _fallbackRetry?: boolean };
+
+apiClient.interceptors.response.use(
+  response => response,
+  (error: AxiosError) => {
+    const originalRequest = error.config as RetryableConfig | undefined;
+
+    const shouldTryEmulatorFallback =
+      Platform.OS === 'android' &&
+      activeOrigin === DEV_API_ORIGIN &&
+      !error.response &&
+      !!originalRequest &&
+      !originalRequest._fallbackRetry;
+
+    if (shouldTryEmulatorFallback && originalRequest) {
+      originalRequest._fallbackRetry = true;
+      activeOrigin = EMULATOR_FALLBACK_ORIGIN;
+      originalRequest.baseURL = getApiBaseUrl();
+      return apiClient(originalRequest);
+    }
+
+    return Promise.reject(toApiError(error));
+  },
+);
+
+function toApiError(error: AxiosError): ApiError {
+  if (error.code === 'ECONNABORTED') {
+    return new ApiError('Request timed out. Check the backend connection.', null, 'TIMEOUT');
+  }
+
+  const body = error.response?.data as
+    | { message?: string; error?: { code?: string } }
+    | undefined;
+
+  const status = error.response?.status ?? null;
+  const message =
+    body?.message ??
+    (status ? `Request failed (${status})` : 'Network error. Is the backend running?');
+
+  return new ApiError(message, status, body?.error?.code ?? null);
+}
+
+/**
+ * Resolves a backend asset path (`images/x.webp` or `/images/x.webp`)
+ * into an absolute URL.
+ */
+export function resolveAssetUrl(path?: string | null): string | undefined {
+  if (!path) return undefined;
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  return `${activeOrigin}${path.startsWith('/') ? path : `/${path}`}`;
+}

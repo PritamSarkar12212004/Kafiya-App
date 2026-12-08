@@ -1,0 +1,1 @@
+export { CategoryRecipesSkeleton } from './CategoryRecipesSkeleton';

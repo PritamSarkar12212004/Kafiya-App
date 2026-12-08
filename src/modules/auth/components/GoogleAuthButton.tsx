@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppButton } from '../../../core/components/AppButton';
+import { AppButton } from '../../../core/components/button';
 import { useAuthStyles } from '../styles/authStyles';
 import { GoogleLogo } from '../../../core/components/icons/GoogleIcon';
 
