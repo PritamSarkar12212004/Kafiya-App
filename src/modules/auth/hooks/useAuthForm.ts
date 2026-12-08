@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { popup } from '../../../core/store/popupStore';
+import { authApi } from '../services/authApi';
 
 export const AUTH_COUNTRY_CODE = '+91';
 const MAX_PHONE_DIGITS = 10;
@@ -35,18 +36,34 @@ export function useAuthForm(options: UseAuthFormOptions = {}) {
   const onFocus = useCallback(() => setIsFocused(true), []);
   const onBlur = useCallback(() => setIsFocused(false), []);
 
-  const onPhoneSubmit = useCallback(() => {
+  const onPhoneSubmit = useCallback(async () => {
     if (!isPhoneValid) {
       const msg = 'Please enter a valid 10-digit mobile number.';
       setError(msg);
       popup.error('Invalid Mobile Number', msg);
       return;
     }
+
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    setError(null);
+
+    try {
+      const res = await authApi.requestOtp(digitsOnly);
+      if (__DEV__ && res.data?.devOtp) {
+        popup.info(
+          'Dev OTP Code',
+          `Use verification code: ${res.data.devOtp}`,
+        );
+      }
       onOtpSent?.(digitsOnly);
-    }, 800);
+    } catch (e) {
+      const msg =
+        e instanceof Error ? e.message : 'Unable to send OTP. Try again.';
+      setError(msg);
+      popup.error('OTP Request Failed', msg);
+    } finally {
+      setIsLoading(false);
+    }
   }, [digitsOnly, isPhoneValid, onOtpSent]);
 
   const onGooglePress = useCallback(() => {

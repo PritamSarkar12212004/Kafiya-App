@@ -20,6 +20,7 @@ import {
   EMULATOR_FALLBACK_ORIGIN,
   PROD_API_ORIGIN,
 } from '../constants/api.constants';
+import { authStore } from '../store/authStore';
 
 export const API_ORIGIN = __DEV__ ? DEV_API_ORIGIN : PROD_API_ORIGIN;
 
@@ -59,14 +60,21 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   config.baseURL = getApiBaseUrl();
+  const { accessToken } = authStore.getSnapshot();
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
+  }
   return config;
 });
 
-type RetryableConfig = InternalAxiosRequestConfig & { _fallbackRetry?: boolean };
+type RetryableConfig = InternalAxiosRequestConfig & {
+  _fallbackRetry?: boolean;
+  _authRetry?: boolean;
+};
 
 apiClient.interceptors.response.use(
   response => response,
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
     const originalRequest = error.config as RetryableConfig | undefined;
 
     const shouldTryEmulatorFallback =
@@ -81,6 +89,28 @@ apiClient.interceptors.response.use(
       activeOrigin = EMULATOR_FALLBACK_ORIGIN;
       originalRequest.baseURL = getApiBaseUrl();
       return apiClient(originalRequest);
+    }
+
+    const is401 = error.response?.status === 401;
+    const isAuthEndpoint = originalRequest?.url?.startsWith('/auth/') ?? false;
+
+    if (is401 && !isAuthEndpoint && originalRequest && !originalRequest._authRetry) {
+      const { refreshToken } = authStore.getSnapshot();
+      if (refreshToken) {
+        originalRequest._authRetry = true;
+        try {
+          const refreshRes = await axios.post<{
+            data: { user: any; accessToken: string; refreshToken: string };
+          }>(`${getApiBaseUrl()}/auth/refresh`, { refreshToken });
+          authStore.setSession(refreshRes.data.data);
+          originalRequest.headers.Authorization = `Bearer ${refreshRes.data.data.accessToken}`;
+          return apiClient(originalRequest);
+        } catch {
+          authStore.clearSession();
+        }
+      } else {
+        authStore.clearSession();
+      }
     }
 
     return Promise.reject(toApiError(error));

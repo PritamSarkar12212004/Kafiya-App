@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { AppButton } from '../../../core/components/button';
 import ScreenContainer from '../../../core/components/ScreenContainer';
+import { authStore } from '../../../core/store/authStore';
 import { popup } from '../../../core/store/popupStore';
 import { AppText } from '../../../core/theme';
 import { AuthHeader } from '../components/AuthHeader';
@@ -16,6 +17,7 @@ import { OtpInputField } from '../components/OtpInputField';
 import { PhoneInputField } from '../components/PhoneInputField';
 import { AUTH_COUNTRY_CODE, useAuthForm } from '../hooks/useAuthForm';
 import { useOtpVerification } from '../hooks/useOtpVerification';
+import { authApi } from '../services/authApi';
 import { useAuthStyles } from '../styles/authStyles';
 import { useGoogleOneTapSignIn } from '../services/auth/hook/useGoogleOneTapSignIn';
 
@@ -31,8 +33,9 @@ const AuthScreen = () => {
   const otp = useOtpVerification(form.phone);
   const { startOtpSession, resetOtp } = otp;
   const { signIn, status } = useGoogleOneTapSignIn();
+  const [verifyingGoogle, setVerifyingGoogle] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (step === 'otp') {
       startOtpSession();
     }
@@ -47,11 +50,31 @@ const AuthScreen = () => {
     const result = await signIn();
     switch (result.status) {
       case 'success': {
-        const label =
-          result.data?.user.name ||
-          result.data?.user.email ||
-          'Welcome to Kafiya!';
-        popup.success('Signed In', `Signed in as ${label}.`);
+        const idToken = result.data?.idToken;
+        if (!idToken) {
+          popup.error(
+            'Google Sign-In Failed',
+            'Google did not return an ID token.',
+          );
+          return;
+        }
+        setVerifyingGoogle(true);
+        try {
+          const res = await authApi.googleSignIn(idToken);
+          authStore.setSession({
+            user: res.data.user,
+            accessToken: res.data.accessToken,
+            refreshToken: res.data.refreshToken,
+          });
+        } catch (e) {
+          const msg =
+            e instanceof Error
+              ? e.message
+              : 'Unable to verify Google account with server.';
+          popup.error('Google Sign-In Failed', msg);
+        } finally {
+          setVerifyingGoogle(false);
+        }
         break;
       }
       case 'cancelled':
@@ -135,7 +158,7 @@ const AuthScreen = () => {
                 </View>
                 <GoogleAuthButton
                   onPress={handleGoogleSignIn}
-                  loading={status === 'loading'}
+                  loading={status === 'loading' || verifyingGoogle}
                 />
               </View>
             ) : (

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
@@ -8,6 +9,7 @@ import {
 } from 'react-native-safe-area-context';
 import { IosPopupHost } from './src/core/components/IosPopupHost';
 import RootNavigation from './src/core/navigation/RootNavigation';
+import { authStore } from './src/core/store/authStore';
 import { ThemeProvider, ThemedStatusBar, useTheme } from './src/core/theme';
 import { queryClient } from './src/core/util/queryClient';
 import { AppErrorBoundary } from './src/core/wrapper/errors';
@@ -27,11 +29,15 @@ const AppContent = () => {
 };
 
 const App = () => {
+  useEffect(() => {
+    authStore.hydrate();
+  }, []);
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
+          <ThemeProvider storage={AsyncStorage}>
             <AppContent />
           </ThemeProvider>
         </QueryClientProvider>

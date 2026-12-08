@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
+import { authStore } from '../../../core/store/authStore';
 import { popup } from '../../../core/store/popupStore';
+import { authApi } from '../services/authApi';
 import { AUTH_COUNTRY_CODE } from './useAuthForm';
 
 export const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 30;
 
 export type OtpVerifyStatus = 'idle' | 'verifying' | 'success' | 'error';
+
+export type UseOtpVerificationOptions = {
+  onVerified?: () => void;
+};
 
 export type UseOtpVerificationReturn = {
   otp: string;
@@ -16,14 +22,18 @@ export type UseOtpVerificationReturn = {
   resendSeconds: number;
   canResend: boolean;
   onOtpChange: (value: string) => void;
-  onVerifyOtp: () => void;
-  onResendOtp: () => void;
+  onVerifyOtp: () => Promise<void>;
+  onResendOtp: () => Promise<void>;
   startOtpSession: () => void;
   resetOtp: () => void;
 };
 
-/** Manage 6-digit OTP entry, resend countdown, and verification state. */
-export function useOtpVerification(phone: string): UseOtpVerificationReturn {
+/** Manage 6-digit OTP entry, resend countdown, and live backend verification. */
+export function useOtpVerification(
+  phone: string,
+  options: UseOtpVerificationOptions = {},
+): UseOtpVerificationReturn {
+  const { onVerified } = options;
   const [otp, setOtp] = useState('');
   const [status, setStatus] = useState<OtpVerifyStatus>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +85,7 @@ export function useOtpVerification(phone: string): UseOtpVerificationReturn {
     [error, status],
   );
 
-  const onVerifyOtp = useCallback(() => {
+  const onVerifyOtp = useCallback(async () => {
     if (!isOtpValid) {
       const msg = `Please enter the ${OTP_LENGTH}-digit verification code.`;
       setError(msg);
@@ -87,29 +97,46 @@ export function useOtpVerification(phone: string): UseOtpVerificationReturn {
     setStatus('verifying');
     setError(null);
 
-    // Simulated verification until backend OTP API is wired.
-    setTimeout(() => {
+    try {
+      const res = await authApi.verifyOtp(phone, otp);
+      authStore.setSession({
+        user: res.data.user,
+        accessToken: res.data.accessToken,
+        refreshToken: res.data.refreshToken,
+      });
       setStatus('success');
-      popup.success(
-        'Verified',
-        `Phone number ${AUTH_COUNTRY_CODE} ${phone} verified successfully.`,
-      );
-    }, 1200);
-  }, [isOtpValid, phone]);
+      onVerified?.();
+    } catch (e) {
+      const msg =
+        e instanceof Error ? e.message : 'Verification failed. Try again.';
+      setError(msg);
+      setStatus('error');
+      popup.error('Verification Failed', msg);
+    }
+  }, [isOtpValid, onVerified, otp, phone]);
 
-  const onResendOtp = useCallback(() => {
+  const onResendOtp = useCallback(async () => {
     if (!canResend) {
       return;
     }
 
-    setOtp('');
-    setError(null);
-    setStatus('idle');
-    setResendSeconds(RESEND_COOLDOWN_SECONDS);
-    popup.success(
-      'OTP Resent',
-      `A new ${OTP_LENGTH}-digit code was sent to ${AUTH_COUNTRY_CODE} ${phone}.`,
-    );
+    try {
+      const res = await authApi.resendOtp(phone);
+      setOtp('');
+      setError(null);
+      setStatus('idle');
+      setResendSeconds(RESEND_COOLDOWN_SECONDS);
+      popup.success(
+        'OTP Resent',
+        __DEV__ && res.data?.devOtp
+          ? `New code for ${AUTH_COUNTRY_CODE} ${phone}: ${res.data.devOtp}`
+          : `A new ${OTP_LENGTH}-digit code was sent to ${AUTH_COUNTRY_CODE} ${phone}.`,
+      );
+    } catch (e) {
+      const msg =
+        e instanceof Error ? e.message : 'Could not resend OTP right now.';
+      popup.error('Resend Failed', msg);
+    }
   }, [canResend, phone]);
 
   return {
