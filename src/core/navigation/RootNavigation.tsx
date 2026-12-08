@@ -1,25 +1,41 @@
-import { createStaticNavigation } from '@react-navigation/native';
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { AuthStack } from '../stack/AuthAuthStack';
+import AuthScreen from '../../modules/auth/screens/AuthScreen';
+import CategoryRecipesScreen from '../../modules/main/collection/screens/CategoryRecipesScreen';
+import RecipeDetailScreen from '../../modules/main/recipe/screens/RecipeDetailScreen';
+import DashBoard from '../../modules/main/screen/DashBoard';
 import { useTheme } from '../theme';
-import { MainStack } from '../stack/MainStack';
 
-const RootStack = createNativeStackNavigator({
-  initialRouteName: 'MainStack',
-  screenOptions: {
-    headerShadowVisible: false,
-    headerShown: false,
-  },
-  screens: {
-    AuthStack,
-    MainStack,
-  },
-});
+export type RootStackParamList = {
+  AuthStack: undefined;
+  MainStack: undefined;
+  CategoryRecipes: { categoryId?: string } | undefined;
+  RecipeDetail: { recipeId?: string } | undefined;
+};
 
-const Navigation = createStaticNavigation(RootStack);
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
 const RootNavigation = () => {
   const { theme } = useTheme();
-  return <Navigation theme={theme.navigation} />;
+
+  return (
+    <NavigationContainer theme={theme.navigation}>
+      <Stack.Navigator
+        initialRouteName="MainStack"
+        screenOptions={{
+          headerShown: false,
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: theme.colors.background },
+          navigationBarColor: theme.colors.background,
+        }}>
+        <Stack.Screen name="AuthStack" component={AuthScreen} />
+        <Stack.Screen name="MainStack" component={DashBoard} />
+        <Stack.Screen name="CategoryRecipes" component={CategoryRecipesScreen} />
+        <Stack.Screen name="RecipeDetail" component={RecipeDetailScreen} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
 };
 
 export default RootNavigation;

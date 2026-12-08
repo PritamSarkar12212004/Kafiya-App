@@ -1,22 +1,32 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   initialWindowMetrics,
   SafeAreaProvider,
 } from 'react-native-safe-area-context';
-import RootNavigation from './src/core/navigation/RootNavigation';
 import { IosPopupHost } from './src/core/components/IosPopupHost';
-import { ThemeProvider, ThemedStatusBar } from './src/core/theme';
+import RootNavigation from './src/core/navigation/RootNavigation';
+import { ThemeProvider, ThemedStatusBar, useTheme } from './src/core/theme';
+
+const AppContent = () => {
+  const { theme } = useTheme();
+
+  return (
+    <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
+      <ThemedStatusBar />
+      <RootNavigation />
+      <IosPopupHost />
+    </View>
+  );
+};
 
 const App = () => {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <ThemeProvider>
-          <ThemedStatusBar />
-          <RootNavigation />
-          <IosPopupHost />
+          <AppContent />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
