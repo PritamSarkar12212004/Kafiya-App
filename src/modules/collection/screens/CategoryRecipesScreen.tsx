@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -10,6 +10,7 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { ArrowLeft, Search, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { trackEvent } from '../../../core/analytics/tracker';
 import { ScreenContainer } from '../../../core/components';
 import { useDebounce } from '../../../core/hooks';
 import { AppText, useTheme } from '../../../core/theme';
@@ -41,6 +42,15 @@ const CategoryRecipesScreen = () => {
   });
 
   const category = categoryQuery.data;
+
+  useEffect(() => {
+    if (category?.id) {
+      trackEvent('category_view', {
+        targetId: category.id,
+        targetTitle: category.title,
+      });
+    }
+  }, [category?.id, category?.title]);
   const recipes = useMemo(
     () => recipesQuery.data?.pages.flatMap(page => page.items) ?? [],
     [recipesQuery.data],

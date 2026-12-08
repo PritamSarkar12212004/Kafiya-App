@@ -1,13 +1,18 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Coffee, Moon, Sun } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Coffee, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { RootStackParamList } from '../../navigation/RootNavigation';
 import { AppText, useTheme } from '../../theme';
 import { useHeaderStyles } from './style';
 
 export const MainHeader = () => {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { top } = useSafeAreaInsets();
-  const { theme, isDark, toggleMode } = useTheme();
+  const { theme } = useTheme();
   const {
     actionCircle,
     brandCircle,
@@ -24,6 +29,7 @@ export const MainHeader = () => {
         <View style={brandCircle}>
           <Coffee size={18} color={theme.colors.accent} strokeWidth={2} />
         </View>
+
         <View style={titleGroup}>
           <AppText variant="title" tone="text" style={title}>
             Kafiya
@@ -32,24 +38,16 @@ export const MainHeader = () => {
             BARISTA
           </AppText>
         </View>
+
         <Pressable
-          onPress={toggleMode}
+          onPress={() => navigation.navigate('Profile')}
           accessibilityRole="button"
-          accessibilityLabel="Toggle theme"
+          accessibilityLabel="Open profile"
           style={({ pressed }) => [
             actionCircle,
             pressed && theme.styles.cardPressed,
-          ]}
-        >
-          {isDark ? (
-            <Sun size={18} color={theme.colors.accent} strokeWidth={2} />
-          ) : (
-            <Moon
-              size={18}
-              color={theme.colors.textSecondary}
-              strokeWidth={2}
-            />
-          )}
+          ]}>
+          <User size={18} color={theme.colors.accent} strokeWidth={2} />
         </Pressable>
       </View>
     </View>

@@ -11,10 +11,10 @@ export const recipesApi = {
   list: (params: RecipeListParams & { page?: number }) =>
     apiGet<ApiListResponse<BackendRecipe>>('/recipes', buildRecipeQuery(params)),
 
-  detail: (id: string, lang = 'en') =>
+  detail: (id: string, lang?: string) =>
     apiGet<ApiDetailResponse<BackendRecipe>>(
       `/recipes/${encodeURIComponent(id)}`,
-      { lang, expand: 'true' },
+      { ...(lang ? { lang } : {}), expand: 'true' },
     ),
 
   related: (id: string, limit = 6) =>

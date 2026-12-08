@@ -10,6 +10,7 @@ import {
 import { IosPopupHost } from './src/core/components/IosPopupHost';
 import RootNavigation from './src/core/navigation/RootNavigation';
 import { authStore } from './src/core/store/authStore';
+import { localeStore } from './src/core/store/localeStore';
 import { ThemeProvider, ThemedStatusBar, useTheme } from './src/core/theme';
 import { queryClient } from './src/core/util/queryClient';
 import { AppErrorBoundary } from './src/core/wrapper/errors';
@@ -31,6 +32,7 @@ const AppContent = () => {
 const App = () => {
   useEffect(() => {
     authStore.hydrate();
+    localeStore.hydrate();
   }, []);
 
   return (

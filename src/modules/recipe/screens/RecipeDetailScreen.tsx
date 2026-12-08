@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { ArrowLeft, Clock, Coffee, Play, Sparkles, Zap } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { trackEvent } from '../../../core/analytics/tracker';
 import { AppButton, ScreenContainer } from '../../../core/components';
 import { brewSession } from '../../../core/store/brewSessionStore';
 import { popup } from '../../../core/store/popupStore';
@@ -63,6 +64,16 @@ const RecipeDetailScreen = () => {
     }
   }, [recipe?.servings]);
 
+  useEffect(() => {
+    if (recipe?.id) {
+      trackEvent('recipe_view', {
+        targetId: recipe.id,
+        targetTitle: recipe.name,
+        meta: { method: recipe.method },
+      });
+    }
+  }, [recipe?.id, recipe?.name, recipe?.method]);
+
   const firstTimedStepIndex = useMemo(
     () => (recipe ? recipe.steps.findIndex((st) => (st.durationSec ?? 0) > 0) : -1),
     [recipe],
@@ -72,6 +83,13 @@ const RecipeDetailScreen = () => {
   const openTimerAtStep = (stepIndex: number) => {
     setTimerStartStep(stepIndex);
     setBrewModalOpen(true);
+    if (recipe) {
+      trackEvent('brew_start', {
+        targetId: recipe.id,
+        targetTitle: recipe.name,
+        meta: { servings, strength },
+      });
+    }
   };
 
   if (isLoading) {
@@ -115,6 +133,11 @@ const RecipeDetailScreen = () => {
   const handleCompleteBrew = () => {
     setBrewModalOpen(false);
     brewSession.logBrew(recipe.name, scaledCaffeine, servings);
+    trackEvent('brew_complete', {
+      targetId: recipe.id,
+      targetTitle: recipe.name,
+      meta: { servings, strength, caffeineMg: scaledCaffeine },
+    });
     popup.success(
       'Brew Logged!',
       `${recipe.name} (${servings} ${servings === 1 ? 'cup' : 'cups'} · +${scaledCaffeine} mg caffeine) added to today's tracker.`,

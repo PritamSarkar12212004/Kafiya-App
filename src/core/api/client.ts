@@ -21,6 +21,7 @@ import {
   PROD_API_ORIGIN,
 } from '../constants/api.constants';
 import { authStore } from '../store/authStore';
+import { localeStore } from '../store/localeStore';
 
 export const API_ORIGIN = __DEV__ ? DEV_API_ORIGIN : PROD_API_ORIGIN;
 
@@ -63,6 +64,10 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const { accessToken } = authStore.getSnapshot();
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
+  }
+  if ((config.method ?? 'get').toLowerCase() === 'get') {
+    const lang = localeStore.getSnapshot();
+    config.params = { lang, ...(config.params ?? {}) };
   }
   return config;
 });

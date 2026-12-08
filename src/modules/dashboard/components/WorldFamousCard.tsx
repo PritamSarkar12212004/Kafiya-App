@@ -91,7 +91,7 @@ export const WorldFamousCard = memo(function WorldFamousCard({
                 uri={item.imageUri}
                 style={s.medallionImage}
                 containerStyle={s.medallionImage}
-                borderRadius={999}
+                borderRadius={42}
                 fallback={
                   <Coffee size={26} color="#EBCB90" strokeWidth={1.8} />
                 }

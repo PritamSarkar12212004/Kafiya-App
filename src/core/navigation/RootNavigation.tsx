@@ -5,7 +5,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AuthScreen from '../../modules/auth/screens/AuthScreen';
 import CategoryRecipesScreen from '../../modules/collection/screens/CategoryRecipesScreen';
 import DashBoard from '../../modules/dashboard/screens/DashboardScreen';
+import ProfileScreen from '../../modules/profile/screens/ProfileScreen';
 import RecipeDetailScreen from '../../modules/recipe/screens/RecipeDetailScreen';
+import SearchScreen from '../../modules/search/screens/SearchScreen';
 import { useAuthStore } from '../store/authStore';
 import { useTheme } from '../theme';
 
@@ -14,6 +16,8 @@ export type RootStackParamList = {
   MainStack: undefined;
   CategoryRecipes: { categoryId?: string; categoryTitle?: string } | undefined;
   RecipeDetail: { recipeId?: string } | undefined;
+  Search: undefined;
+  Profile: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -53,6 +57,8 @@ const RootNavigation = () => {
               component={CategoryRecipesScreen}
             />
             <Stack.Screen name="RecipeDetail" component={RecipeDetailScreen} />
+            <Stack.Screen name="Search" component={SearchScreen} />
+            <Stack.Screen name="Profile" component={ProfileScreen} />
           </>
         )}
       </Stack.Navigator>

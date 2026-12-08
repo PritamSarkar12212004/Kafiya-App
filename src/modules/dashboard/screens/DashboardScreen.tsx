@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Search } from 'lucide-react-native';
 import { MainHeader, ScreenContainer } from '../../../core/components';
+import { useT } from '../../../core/i18n/translations';
 import { RECIPE_PAGE_SIZE } from '../../../core/constants/api.constants';
 import type { RootStackParamList } from '../../../core/navigation/RootNavigation';
 import { popup } from '../../../core/store/popupStore';
@@ -35,6 +36,7 @@ type DashboardNavigation = NativeStackNavigationProp<RootStackParamList>;
 const DashboardScreen = () => {
   const navigation = useNavigation<DashboardNavigation>();
   const { theme } = useTheme();
+  const t = useT();
   const s = useDashboardStyles();
   const [gearFilter, setGearFilter] = useState<GearFilterId>('all');
   const scrollX = useRef(new Animated.Value(0)).current;
@@ -122,17 +124,15 @@ const DashboardScreen = () => {
             <View style={s.introRow}>
               <View>
                 <AppText variant="overline" tone="gold">
-                  MORNING POUR
+                  {t.morningPour}
                 </AppText>
                 <AppText variant="h1" style={s.introTitle}>
-                  Dial in today&apos;s cup
+                  {t.dialInCup}
                 </AppText>
               </View>
 
               <Pressable
-                onPress={() =>
-                  popup.info('Search', 'Recipe search is coming soon.')
-                }
+                onPress={() => navigation.navigate('Search')}
                 accessibilityRole="button"
                 accessibilityLabel="Search recipes"
                 style={({ pressed }) => [

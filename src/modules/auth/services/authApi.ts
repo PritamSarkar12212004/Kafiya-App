@@ -43,4 +43,10 @@ export const authApi = {
       '/auth/google',
       { idToken },
     ),
+
+  logout: (refreshToken?: string | null) =>
+    apiPost<ApiEnvelope<null>, { refreshToken?: string | null }>(
+      '/auth/logout',
+      { refreshToken },
+    ),
 };

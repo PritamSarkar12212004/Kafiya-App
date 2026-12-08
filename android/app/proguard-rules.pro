@@ -1,10 +1,18 @@
-# Add project specific ProGuard rules here.
-# By default, the flags in this file are appended to flags specified
-# in /usr/local/Cellar/android-sdk/24.3.3/tools/proguard/proguard-android.txt
-# You can edit the include path and order by changing the proguardFiles
-# directive in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Kafiya Release ProGuard / R8 Hardening Rules
+-repackageclasses 'k'
+-allowaccessmodification
+-optimizationpasses 3
 
-# Add any project specific keep options here:
+# Keep native React Native bridge & custom BrewSoundModule methods
+-keep class com.suyukt.kafiya.BrewSoundModule { *; }
+-keep class com.suyukt.kafiya.BrewSoundPackage { *; }
+
+# Keep Nitro Modules & Google Sign-In
+-keep class com.margelo.nitro.** { *; }
+
+# Strip Android Log.d / Log.v / Log.i calls in release builds
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

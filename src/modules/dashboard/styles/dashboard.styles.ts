@@ -99,7 +99,7 @@ export const useDashboardStyles = makeStyles(
     medallionOuter: {
       width: 98,
       height: 98,
-      borderRadius: radius.pill,
+      borderRadius: 49,
       borderWidth: 1,
       borderColor: 'rgba(216, 175, 102, 0.36)',
       alignItems: 'center',
@@ -108,15 +108,16 @@ export const useDashboardStyles = makeStyles(
     medallionInner: {
       width: 84,
       height: 84,
-      borderRadius: radius.pill,
+      borderRadius: 42,
       backgroundColor: 'rgba(216, 175, 102, 0.14)',
       overflow: 'hidden',
       alignItems: 'center',
       justifyContent: 'center',
     },
     medallionImage: {
-      width: '100%',
-      height: '100%',
+      width: 84,
+      height: 84,
+      borderRadius: 42,
     },
     famousFooter: {
       gap: spacing.xs,

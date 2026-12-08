@@ -61,14 +61,18 @@ export function SkeletonImage({
   };
 
   if (!uri || failed) {
-    return <View style={[styles.wrap, containerStyle]}>{fallback}</View>;
+    return (
+      <View style={[styles.wrap, { borderRadius }, containerStyle]}>
+        {fallback}
+      </View>
+    );
   }
 
   return (
-    <View style={[styles.wrap, containerStyle]}>
+    <View style={[styles.wrap, { borderRadius }, containerStyle]}>
       <Animated.Image
         source={{ uri }}
-        style={[styles.image, style, { opacity: fade }]}
+        style={[styles.image, { borderRadius }, style, { opacity: fade }]}
         resizeMode={resizeMode}
         onLoadEnd={handleLoadEnd}
         onError={handleError}
