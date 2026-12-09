@@ -16,6 +16,21 @@ export const EMULATOR_FALLBACK_ORIGIN = 'http://10.0.2.2:4000';
 /** Production HTTPS domain — swap when the backend is deployed. */
 export const PROD_API_ORIGIN = 'https://api.kafiya.app';
 
+/**
+ * Public website that hosts the policy pages (`/policies/:slug`).
+ * In development this is the admin console; point production at the deployed
+ * public site (or the console domain) so the app never renders policies itself.
+ */
+export const DEV_WEB_ORIGIN = 'http://localhost:4100';
+export const PROD_WEB_ORIGIN = 'https://kafiya.app';
+export const WEB_ORIGIN = __DEV__ ? DEV_WEB_ORIGIN : PROD_WEB_ORIGIN;
+
+export const policyWebUrl = (slug: string): string =>
+  `${WEB_ORIGIN}/policies/${encodeURIComponent(slug)}`;
+
+/** Public account-deletion request form on the website. */
+export const deletionWebUrl = (): string => `${WEB_ORIGIN}/delete-account`;
+
 export const API_TIMEOUT_MS = 15000;
 
 /** Retries for failed GETs (network/5xx only — 4xx never retried). */

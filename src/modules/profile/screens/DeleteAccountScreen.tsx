@@ -1,14 +1,21 @@
-import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft, Check, ShieldAlert, Trash2 } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Check,
+  Clock3,
+  ExternalLink,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton, AppText, ScreenContainer } from '../../../core/components';
-import { authStore, useAuthStore } from '../../../core/store/authStore';
+import { useAuthStore } from '../../../core/store/authStore';
 import { popup } from '../../../core/store/popupStore';
 import { makeStyles, useTheme } from '../../../core/theme';
-import { queryClient } from '../../../core/util/queryClient';
-import { authApi } from '../../auth/services/authApi';
+import { authApi, type DeletionRequest } from '../../auth/services/authApi';
+import { deletionWebUrl } from '../../../core/constants/api.constants';
 
 const REMOVED = [
   'Your name, phone number and email',
@@ -17,58 +24,65 @@ const REMOVED = [
   'Saved preferences tied to this account',
 ];
 
-const KEPT = ['The app opens with a fresh account screen', 'Device theme and language stay as they are'];
+const KEPT = [
+  'Your account stays active while an admin reviews the request',
+  'You can keep using Kafiya until the request is approved',
+];
 
-/** Profile → Delete account. Same job as BillKarta's delete flow, Kafiya voice. */
+function formatWhen(value?: string | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+/**
+ * Profile → Delete account.
+ *
+ * Deletion requests are filed on the website. The app only opens that page and
+ * shows the status the backend reports; it never submits or deletes in-app.
+ */
 export default function DeleteAccountScreen() {
   const navigation = useNavigation();
   const { top } = useSafeAreaInsets();
   const { theme } = useTheme();
   const s = useStyles();
-  const { user, refreshToken } = useAuthStore();
-  const [deleting, setDeleting] = useState(false);
+  const { user } = useAuthStore();
+  const [request, setRequest] = useState<DeletionRequest | null>(null);
 
   const isAdmin = user?.role === 'ADMIN';
+  const isPending = request?.status === 'pending';
+  const wasRejected = request?.status === 'rejected';
 
-  const performDelete = async () => {
-    setDeleting(true);
-    try {
-      await authApi.deleteAccount();
-      queryClient.clear();
-      authStore.clearSession();
-      popup.success(
-        'Account deleted',
-        'Your account and session data have been removed. Thanks for brewing with Kafiya.',
+  useEffect(() => {
+    let active = true;
+
+    authApi
+      .getDeletionRequest()
+      .then(res => {
+        if (active) setRequest(res.data);
+      })
+      .catch(() => {
+        // A failed status probe must not block a fresh request.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const openWebsite = () => {
+    Linking.openURL(deletionWebUrl()).catch(() => {
+      popup.error(
+        'Could not open the browser',
+        'Please open the Kafiya website and use the Delete account page.',
       );
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Could not delete the account.';
-      popup.error('Deletion failed', message);
-    } finally {
-      setDeleting(false);
-    }
+    });
   };
-
-  const confirmDelete = () => {
-    Alert.alert(
-      'Delete account?',
-      'This permanently removes your Kafiya account, sign-in sessions and brew history. This cannot be undone.',
-      [
-        { text: 'Keep account', style: 'cancel' },
-        {
-          text: 'Delete permanently',
-          style: 'destructive',
-          onPress: () => {
-            void performDelete();
-          },
-        },
-      ],
-      { cancelable: true },
-    );
-  };
-
-  // Session cleanup also drops the stored refresh token server-side.
-  void refreshToken;
 
   return (
     <ScreenContainer edges={['bottom']}>
@@ -92,26 +106,54 @@ export default function DeleteAccountScreen() {
             <ShieldAlert size={26} color={theme.colors.danger} strokeWidth={2} />
           </View>
           <AppText variant="overline" tone="danger" style={s.dangerOverline}>
-            PERMANENT ACTION
+            ON THE WEBSITE
           </AppText>
           <AppText variant="h3" style={s.dangerTitle}>
-            This can&apos;t be undone
+            Delete from the website
           </AppText>
           <AppText variant="bodySm" tone="secondary" style={s.dangerText}>
-            Deleting your account closes the door for good. Here is exactly what
-            goes with it.
+            Account deletion is handled on the Kafiya website. Open the page,
+            enter your phone or email, and submit the request there. Nothing is
+            removed until an admin approves it.
           </AppText>
         </View>
 
+        {isPending ? (
+          <View style={s.pendingCard}>
+            <View style={s.pendingRow}>
+              <Clock3 size={18} color={theme.colors.warning} strokeWidth={2.2} />
+              <AppText variant="body" style={s.pendingTitle}>
+                Request under review
+              </AppText>
+            </View>
+            <AppText variant="bodySm" tone="secondary" style={s.pendingText}>
+              Submitted{request?.createdAt ? ` on ${formatWhen(request.createdAt)}` : ''}. An
+              admin will approve or reject it from the website. You can keep using
+              Kafiya until then.
+            </AppText>
+          </View>
+        ) : null}
+
+        {wasRejected && !isPending ? (
+          <View style={s.rejectedCard}>
+            <AppText variant="overline" tone="tertiary" style={s.sectionTitle}>
+              LAST REQUEST
+            </AppText>
+            <AppText variant="bodySm" tone="secondary" style={s.pendingText}>
+              An admin rejected your previous request
+              {request?.reviewedAt ? ` on ${formatWhen(request.reviewedAt)}` : ''}.
+              {request?.reviewNote ? ` Note: ${request.reviewNote}` : ''}
+            </AppText>
+          </View>
+        ) : null}
+
         <View style={s.section}>
           <AppText variant="overline" tone="tertiary" style={s.sectionTitle}>
-            WHAT GETS DELETED
+            WHAT GETS DELETED AFTER APPROVAL
           </AppText>
           <View style={s.card}>
             {REMOVED.map((item, idx) => (
-              <View
-                key={item}
-                style={[s.row, idx === REMOVED.length - 1 && s.rowLast]}>
+              <View key={item} style={[s.row, idx === REMOVED.length - 1 && s.rowLast]}>
                 <Trash2 size={15} color={theme.colors.danger} strokeWidth={2} />
                 <AppText variant="bodySm" tone="secondary" style={s.rowText}>
                   {item}
@@ -123,7 +165,7 @@ export default function DeleteAccountScreen() {
 
         <View style={s.section}>
           <AppText variant="overline" tone="tertiary" style={s.sectionTitle}>
-            WHAT STAYS
+            WHAT STAYS UNTIL APPROVAL
           </AppText>
           <View style={s.card}>
             {KEPT.map((item, idx) => (
@@ -140,28 +182,35 @@ export default function DeleteAccountScreen() {
         {isAdmin ? (
           <View style={s.adminNote}>
             <AppText variant="caption" tone="warning" style={s.adminNoteText}>
-              Admin accounts can&apos;t delete themselves. Ask another admin to
+              Admin accounts can&apos;t request deletion. Ask another admin to
               demote this account first, then come back here.
             </AppText>
           </View>
+        ) : isPending ? (
+          <AppText variant="caption" tone="tertiary" style={s.footnote}>
+            Your request is waiting for admin approval. You do not need to do
+            anything else.
+          </AppText>
         ) : (
           <AppButton
-            title={deleting ? 'Deleting…' : 'Delete my account'}
+            title="Open deletion page"
             variant="secondary"
             size="lg"
-            loading={deleting}
-            onPress={confirmDelete}
+            onPress={openWebsite}
             style={s.dangerBtn}
             leftIcon={
-              !deleting ? (
-                <Trash2 size={17} color={theme.colors.danger} strokeWidth={2.2} />
-              ) : undefined
+              <ExternalLink
+                size={17}
+                color={theme.colors.danger}
+                strokeWidth={2.2}
+              />
             }
           />
         )}
 
         <AppText variant="caption" tone="tertiary" style={s.footnote}>
-          Changed your mind? Head back — nothing has been removed yet.
+          The request is submitted on the website. Nothing is removed until an
+          admin approves it.
         </AppText>
       </ScrollView>
     </ScreenContainer>
@@ -228,6 +277,33 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
     textAlign: 'center',
     lineHeight: 19,
     marginTop: 2,
+  },
+  pendingCard: {
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.warningSoft,
+    borderWidth: size.hairline,
+    borderColor: colors.warning,
+  },
+  pendingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  pendingTitle: {
+    fontWeight: '600',
+  },
+  pendingText: {
+    lineHeight: 19,
+  },
+  rejectedCard: {
+    gap: spacing.xs,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: size.hairline,
+    borderColor: colors.border,
   },
   section: {
     gap: spacing.sm,

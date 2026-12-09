@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Sun,
   Trash2,
-  User as UserIcon,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -29,6 +28,7 @@ import { queryClient } from '../../../core/util/queryClient';
 import type { RootStackParamList } from '../../../core/navigation/RootNavigation';
 import { authApi } from '../../auth/services/authApi';
 import { useLegalDocs } from '../../legal/api/legal.api';
+import { policyWebUrl } from '../../../core/constants/api.constants';
 
 const ProfileScreen = () => {
   const navigation =
@@ -66,15 +66,6 @@ const ProfileScreen = () => {
     (user?.phone ? `+91 ${user.phone}` : user?.email || 'Kafiya Barista');
   const subtitle =
     user?.email || (user?.phone ? `+91 ${user.phone}` : 'Signed in');
-  const initials = displayName
-    .replace(/[^A-Za-z ]/g, '')
-    .trim()
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(part => part[0]?.toUpperCase())
-    .join('');
-
   const policies = legalQuery.data ?? [];
 
   return (
@@ -106,13 +97,9 @@ const ProfileScreen = () => {
           accessibilityLabel="Open personal details"
           style={({ pressed }) => [s.profileCard, pressed && theme.styles.cardPressed]}>
           <View style={s.avatarCircle}>
-            {initials ? (
-              <AppText variant="body" tone="accent" style={s.avatarText}>
-                {initials}
-              </AppText>
-            ) : (
-              <UserIcon size={26} color={theme.colors.accent} strokeWidth={2} />
-            )}
+            <AppText variant="body" tone="accent" style={s.avatarText}>
+              KA
+            </AppText>
           </View>
           <View style={s.profileMeta}>
             <AppText variant="h3" numberOfLines={1}>
@@ -189,6 +176,8 @@ const ProfileScreen = () => {
                 <AppText variant="caption" tone="tertiary">
                   {locales.length > 0
                     ? `${locales.length} languages available`
+                    : localesQuery.isError
+                    ? 'Offline — tap to retry sync'
                     : 'Loading languages…'}
                 </AppText>
               </View>
@@ -240,10 +229,12 @@ const ProfileScreen = () => {
               policies.map((doc, idx) => (
                 <Pressable
                   key={doc.slug}
-                  onPress={() =>
-                    navigation.navigate('LegalDoc', { slug: doc.slug })
-                  }
-                  accessibilityRole="button"
+                  onPress={() => {
+                    // Policies live on the website, not inside the app.
+                    Linking.openURL(policyWebUrl(doc.slug)).catch(() => {});
+                  }}
+                  accessibilityRole="link"
+                  accessibilityHint="Opens the policy on the Kafiya website"
                   style={({ pressed }) => [
                     s.row,
                     idx === policies.length - 1 && s.rowLast,
@@ -341,7 +332,7 @@ const ProfileScreen = () => {
                   Delete account
                 </AppText>
                 <AppText variant="caption" tone="tertiary">
-                  Permanently remove your data
+                  Request removal — admin approval
                 </AppText>
               </View>
               <ChevronRight

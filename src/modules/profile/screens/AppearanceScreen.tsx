@@ -31,9 +31,24 @@ const OPTIONS: {
   hint: string;
   Icon: typeof Sun;
 }[] = [
-  { mode: 'light', label: 'Light', hint: 'Warm ivory, daylight reading', Icon: Sun },
-  { mode: 'dark', label: 'Dark', hint: 'Espresso canvas, low light', Icon: Moon },
-  { mode: 'system', label: 'System', hint: 'Follow the phone setting', Icon: Monitor },
+  {
+    mode: 'light',
+    label: 'Light',
+    hint: 'Warm ivory, daylight reading',
+    Icon: Sun,
+  },
+  {
+    mode: 'dark',
+    label: 'Dark',
+    hint: 'Espresso canvas, low light',
+    Icon: Moon,
+  },
+  {
+    mode: 'system',
+    label: 'System',
+    hint: 'Follow the phone setting',
+    Icon: Monitor,
+  },
 ];
 
 type RevealState = {
@@ -80,7 +95,8 @@ const AppearanceView = React.memo(function AppearanceView({
           borderBottomWidth: size.hairline,
           borderBottomColor: colors.border,
           paddingHorizontal: spacing.lg,
-        }}>
+        }}
+      >
         <View style={[styles.headerRow, { height: size.header }]}>
           <Pressable
             onPress={onBack}
@@ -97,7 +113,8 @@ const AppearanceView = React.memo(function AppearanceView({
                 borderColor: colors.border,
               },
               pressed && theme.styles.cardPressed,
-            ]}>
+            ]}
+          >
             <ArrowLeft size={18} color={colors.text} strokeWidth={2.2} />
           </Pressable>
           <AppText variant="title" style={{ color: colors.text }}>
@@ -114,14 +131,16 @@ const AppearanceView = React.memo(function AppearanceView({
           paddingTop: spacing.xl,
           paddingBottom: spacing['3xl'] + bottomInset,
         }}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <AppText
           variant="overline"
           style={{
             color: colors.textTertiary,
             marginBottom: spacing.sm,
             paddingHorizontal: spacing.xs,
-          }}>
+          }}
+        >
           {sectionText}
         </AppText>
 
@@ -135,14 +154,15 @@ const AppearanceView = React.memo(function AppearanceView({
               borderColor: colors.border,
               ...(Platform.OS === 'ios' ? shadow.sm : {}),
             },
-          ]}>
+          ]}
+        >
           {OPTIONS.map(({ mode: value, label, hint, Icon }, idx) => {
             const active = value === activeMode;
             const isLast = idx === OPTIONS.length - 1;
             return (
               <Pressable
                 key={value}
-                onPress={(event) => onSelect?.(value, event)}
+                onPress={event => onSelect?.(value, event)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
@@ -155,7 +175,8 @@ const AppearanceView = React.memo(function AppearanceView({
                     borderBottomColor: colors.border,
                   },
                   pressed && theme.styles.cardPressed,
-                ]}>
+                ]}
+              >
                 <View
                   style={[
                     styles.iconWrap,
@@ -167,7 +188,8 @@ const AppearanceView = React.memo(function AppearanceView({
                       borderWidth: size.hairline,
                       borderColor: active ? colors.accent : colors.border,
                     },
-                  ]}>
+                  ]}
+                >
                   <Icon
                     size={17}
                     color={active ? colors.accent : colors.textSecondary}
@@ -180,10 +202,14 @@ const AppearanceView = React.memo(function AppearanceView({
                     style={{
                       color: active ? colors.accent : colors.text,
                       fontWeight: active ? '600' : '400',
-                    }}>
+                    }}
+                  >
                     {label}
                   </AppText>
-                  <AppText variant="caption" style={{ color: colors.textTertiary }}>
+                  <AppText
+                    variant="caption"
+                    style={{ color: colors.textTertiary }}
+                  >
                     {hint}
                   </AppText>
                 </View>
@@ -195,8 +221,13 @@ const AppearanceView = React.memo(function AppearanceView({
                         borderRadius: radius.pill,
                         backgroundColor: colors.accent,
                       },
-                    ]}>
-                    <Check size={14} color={colors.onPrimary} strokeWidth={2.5} />
+                    ]}
+                  >
+                    <Check
+                      size={14}
+                      color={colors.onPrimary}
+                      strokeWidth={2.5}
+                    />
                   </View>
                 ) : null}
               </Pressable>
@@ -211,7 +242,8 @@ const AppearanceView = React.memo(function AppearanceView({
             marginTop: spacing.md,
             paddingHorizontal: spacing.xs,
             lineHeight: 18,
-          }}>
+          }}
+        >
           Your choice is saved on this device and applies to every screen.
         </AppText>
       </ScrollView>
@@ -314,14 +346,16 @@ export default function AppearanceScreen() {
       const tapY = event.nativeEvent.pageY;
 
       if (rootRef.current?.measureInWindow) {
-        rootRef.current.measureInWindow((rx: number, ry: number, rw: number, rh: number) => {
-          const fallback = Dimensions.get('window');
-          const width = rw > 0 ? rw : fallback.width;
-          const height = rh > 0 ? rh : fallback.height;
-          const localX = typeof tapX === 'number' ? tapX - rx : width * 0.5;
-          const localY = typeof tapY === 'number' ? tapY - ry : height * 0.35;
-          startReveal(nextMode, targetTheme, localX, localY, width, height);
-        });
+        rootRef.current.measureInWindow(
+          (rx: number, ry: number, rw: number, rh: number) => {
+            const fallback = Dimensions.get('window');
+            const width = rw > 0 ? rw : fallback.width;
+            const height = rh > 0 ? rh : fallback.height;
+            const localX = typeof tapX === 'number' ? tapX - rx : width * 0.5;
+            const localY = typeof tapY === 'number' ? tapY - ry : height * 0.35;
+            startReveal(nextMode, targetTheme, localX, localY, width, height);
+          },
+        );
       } else {
         const { width, height } = Dimensions.get('window');
         startReveal(
@@ -341,7 +375,8 @@ export default function AppearanceScreen() {
     <View
       ref={rootRef}
       collapsable={false}
-      style={[styles.root, { backgroundColor: theme.colors.background }]}>
+      style={[styles.root, { backgroundColor: theme.colors.background }]}
+    >
       <AppearanceView
         theme={theme}
         activeMode={mode}
@@ -367,7 +402,8 @@ export default function AppearanceScreen() {
                 top: reveal.y - reveal.radius,
                 transform: [{ scale: progress }],
               },
-            ]}>
+            ]}
+          >
             <Animated.View
               style={[
                 styles.counterScaleBox,
@@ -376,7 +412,8 @@ export default function AppearanceScreen() {
                   height: reveal.radius * 2,
                   transform: [{ scale: invProgress }],
                 },
-              ]}>
+              ]}
+            >
               <View
                 style={{
                   position: 'absolute',
@@ -384,7 +421,8 @@ export default function AppearanceScreen() {
                   top: reveal.radius - reveal.y,
                   width: reveal.width,
                   height: reveal.height,
-                }}>
+                }}
+              >
                 <AppearanceView
                   theme={reveal.targetTheme}
                   activeMode={reveal.targetMode}

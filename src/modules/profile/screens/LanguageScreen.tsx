@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ArrowLeft, Check, Globe } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import {
   SkeletonBox,
   SkeletonGroup,
 } from '../../../core/components';
+import { NetworkErrorState } from '../../../core/components/states/NetworkErrorState';
 import { useLocales, useT } from '../../../core/i18n/translations';
 import {
   localeStore,
@@ -30,6 +31,28 @@ export default function LanguageScreen() {
   const activeLocale = useLocale();
   const localesQuery = useLocales();
   const locales = localesQuery.data ?? [];
+  const hasCachedLocales = locales.length > 0;
+  const fetchFailed = localesQuery.isError && !hasCachedLocales;
+  const isSyncing = localesQuery.isLoading || localesQuery.isRefetching;
+
+  const activeLabel =
+    locales.find(loc => loc.code === activeLocale)?.label ?? activeLocale;
+
+  const statusTone = fetchFailed
+    ? theme.colors.danger
+    : isSyncing
+    ? theme.colors.accent
+    : theme.colors.success;
+
+  const statusLabel = fetchFailed
+    ? 'Offline'
+    : isSyncing
+    ? 'Syncing…'
+    : `${locales.length} available`;
+
+  const handleRetry = () => {
+    localesQuery.refetch();
+  };
 
   const handleSelect = (loc: LocaleOption) => {
     localeStore.setLocale(loc.code);
@@ -64,6 +87,14 @@ export default function LanguageScreen() {
       <ScrollView
         contentContainerStyle={s.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={localesQuery.isRefetching}
+            onRefresh={handleRetry}
+            tintColor={theme.colors.accent}
+            colors={[theme.colors.accent]}
+          />
+        }
       >
         <View style={s.heroCard}>
           <View style={s.heroIcon}>
@@ -74,17 +105,48 @@ export default function LanguageScreen() {
               Current language
             </AppText>
             <AppText variant="body" style={s.heroName}>
-              {locales.find(loc => loc.code === activeLocale)?.label ??
-                activeLocale}
+              {activeLabel}
             </AppText>
           </View>
-          <AppText variant="caption" tone="tertiary">
-            {locales.length > 0 ? `${locales.length} available` : 'Syncing…'}
-          </AppText>
+          <View style={s.statusRow}>
+            <View style={[s.statusDot, { backgroundColor: statusTone }]} />
+            <AppText variant="caption" style={s.statusLabel}>
+              {statusLabel}
+            </AppText>
+          </View>
         </View>
 
-        <View style={s.card}>
-          {localesQuery.isLoading ? (
+        {fetchFailed ? (
+          <NetworkErrorState
+            compact
+            error={localesQuery.error}
+            title="Can't load languages"
+            message="We couldn't reach the kitchen, so the language list hasn't synced yet. Pull down or tap retry — the app keeps working meanwhile."
+            onRetry={handleRetry}
+            isRetrying={localesQuery.isRefetching}
+            autoRetrySeconds={0}
+            style={s.errorBlock}
+          />
+        ) : null}
+
+        {localesQuery.isError && hasCachedLocales ? (
+          <Pressable
+            onPress={handleRetry}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              s.staleBanner,
+              pressed && theme.styles.cardPressed,
+            ]}
+          >
+            <View style={s.statusDot} />
+            <AppText variant="caption" tone="secondary" style={s.staleText}>
+              Showing saved languages — tap to resync
+            </AppText>
+          </Pressable>
+        ) : null}
+
+        <View style={[s.card, fetchFailed && s.cardHidden]}>
+          {localesQuery.isLoading && !hasCachedLocales ? (
             <SkeletonGroup>
               {[0, 1, 2, 3, 4].map(idx => (
                 <View key={idx} style={s.row}>
@@ -190,6 +252,43 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
     color: colors.onPrimary,
     fontWeight: '600',
   },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent,
+  },
+  statusLabel: {
+    color: colors.onPrimary,
+    opacity: 0.75,
+  },
+  errorBlock: {
+    marginHorizontal: 0,
+    marginTop: 0,
+  },
+  staleBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.warningSoft,
+    borderWidth: size.hairline,
+    borderColor: colors.warning,
+  },
+  staleText: {
+    flex: 1,
+  },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
@@ -197,6 +296,9 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
     borderColor: colors.border,
     overflow: 'hidden',
     ...shadow.xs,
+  },
+  cardHidden: {
+    display: 'none',
   },
   row: {
     flexDirection: 'row',

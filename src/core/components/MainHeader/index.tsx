@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Coffee, User } from 'lucide-react-native';
+import { User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '../../navigation/RootNavigation';
 import { AppText, useTheme } from '../../theme';
@@ -16,6 +16,7 @@ export const MainHeader = () => {
   const {
     actionCircle,
     brandCircle,
+    brandText,
     container,
     subtitle,
     content,
@@ -27,7 +28,9 @@ export const MainHeader = () => {
     <View style={[container, { paddingTop: top }]}>
       <View style={content}>
         <View style={brandCircle}>
-          <Coffee size={18} color={theme.colors.accent} strokeWidth={2} />
+          <AppText variant="caption" tone="accent" style={brandText}>
+            KA
+          </AppText>
         </View>
 
         <View style={titleGroup}>

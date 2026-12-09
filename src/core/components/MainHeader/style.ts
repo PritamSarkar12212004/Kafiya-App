@@ -21,6 +21,11 @@ export const useHeaderStyles = makeStyles(t => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  brandText: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+  },
   titleGroup: {
     alignItems: 'center',
   },

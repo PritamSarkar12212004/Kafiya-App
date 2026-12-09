@@ -1,5 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import {
   Coffee,
@@ -24,6 +30,8 @@ export type NetworkErrorStateProps = {
   autoRetrySeconds?: number;
   detail?: string;
   showAssurance?: boolean;
+  /** Extra outer spacing overrides (e.g. when embedded in a padded screen). */
+  style?: StyleProp<ViewStyle>;
 };
 
 const STROKE = 2.5;
@@ -76,6 +84,7 @@ export function NetworkErrorState({
   autoRetrySeconds = 8,
   detail,
   showAssurance = true,
+  style,
 }: NetworkErrorStateProps) {
   const { theme } = useTheme();
   const s = useStyles();
@@ -219,6 +228,15 @@ export function NetworkErrorState({
   const ringR = (ring - STROKE) / 2;
   const circumference = 2 * Math.PI * ringR;
 
+  const assuranceLines = [
+    'Brew timer keeps running',
+    'Saved brews stay available',
+  ];
+
+  const footerDotOpacity = isRetrying
+    ? pulse.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] })
+    : 1;
+
   const iconStack = (
     <View style={[s.tileWrap, { width: ring, height: ring }]}>
       <Animated.View
@@ -268,7 +286,8 @@ export function NetworkErrorState({
       <View
         style={[
           s.tile,
-          { width: tile, height: tile, borderRadius: compact ? 16 : 26 },
+          compact ? s.tileCompact : s.tileRegular,
+          { width: tile, height: tile },
         ]}
       >
         <Icon
@@ -335,7 +354,7 @@ export function NetworkErrorState({
       <Animated.View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
-        style={[s.compactWrap, enterStyle]}
+        style={[s.compactWrap, enterStyle, style]}
       >
         {iconStack}
         <View style={s.compactBody}>
@@ -365,7 +384,7 @@ export function NetworkErrorState({
       <Animated.View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
-        style={[s.content, enterStyle]}
+        style={[s.content, enterStyle, style]}
       >
         {iconStack}
         {badge}
@@ -389,7 +408,43 @@ export function NetworkErrorState({
             </AppText>
           </View>
         ) : null}
+
+        {showAssurance ? (
+          <View style={s.assurance}>
+            {assuranceLines.map((line, index) => (
+              <View
+                key={line}
+                style={[s.assuranceRow, index > 0 && s.assuranceDivider]}
+              >
+                <View style={s.assuranceIcon}>
+                  <ShieldCheck
+                    size={13}
+                    color={theme.colors.success}
+                    strokeWidth={2.4}
+                  />
+                </View>
+                <AppText
+                  variant="caption"
+                  tone="secondary"
+                  style={s.assuranceLabel}
+                >
+                  {line}
+                </AppText>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <View style={s.actions}>{actions}</View>
+
+        {countdownLabel ? (
+          <View style={s.footer}>
+            <Animated.View style={[s.footerDot, { opacity: footerDotOpacity }]} />
+            <AppText variant="caption" tone="tertiary">
+              {countdownLabel}
+            </AppText>
+          </View>
+        ) : null}
       </Animated.View>
     </View>
   );
@@ -429,6 +484,12 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
     borderWidth: size.border,
     borderColor: colors.border,
     ...shadow.sm,
+  },
+  tileRegular: {
+    borderRadius: 26,
+  },
+  tileCompact: {
+    borderRadius: 16,
   },
 
   /* — badge — */
