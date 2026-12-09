@@ -115,6 +115,32 @@ export const useAuthStyles = makeStyles(t => ({
     borderColor: t.colors.borderStrong,
   },
 
+  /* Demo mode badge */
+  demoPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    marginTop: t.spacing.xs,
+    paddingHorizontal: t.spacing.sm,
+    paddingVertical: 3,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.accentSoft,
+    borderWidth: t.size.hairline,
+    borderColor: t.colors.accent,
+  },
+  demoDot: {
+    width: 6,
+    height: 6,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.accent,
+  },
+  demoPillText: {
+    fontSize: 9,
+    lineHeight: 12,
+    letterSpacing: 1.1,
+  },
+
   /* OTP */
   otpRow: {
     flexDirection: 'row',

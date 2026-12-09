@@ -49,7 +49,15 @@ export function useAuthForm(options: UseAuthFormOptions = {}) {
 
     try {
       const res = await authApi.requestOtp(digitsOnly);
-      if (__DEV__ && res.data?.devOtp) {
+      if (res.data?.isDemoReviewer) {
+        // The reviewer phone uses a fixed server-side code: opening a session
+        // from the demo card is the intended path, so say so instead of
+        // leaving the reviewer staring at an empty OTP screen.
+        popup.info(
+          'Reviewer account',
+          'This number uses the reviewer sign-in. Go back and tap “Continue as reviewer”.',
+        );
+      } else if (__DEV__ && res.data?.devOtp) {
         popup.info(
           'Dev OTP Code',
           `Use verification code: ${res.data.devOtp}`,

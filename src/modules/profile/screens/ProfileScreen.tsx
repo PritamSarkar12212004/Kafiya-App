@@ -1,54 +1,38 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   ArrowLeft,
-  Check,
+  ChevronRight,
   Globe,
   LogOut,
   Moon,
+  Palette,
+  ShieldCheck,
   Sun,
+  Trash2,
   User as UserIcon,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { trackEvent } from '../../../core/analytics/tracker';
-import { AppButton, ScreenContainer, SkeletonBox } from '../../../core/components';
-import { useLocales, useT } from '../../../core/i18n/translations';
-import { authStore, useAuthStore } from '../../../core/store/authStore';
-import {
-  localeStore,
-  useLocale,
-  type LocaleOption,
-} from '../../../core/store/localeStore';
-import { popup } from '../../../core/store/popupStore';
-import { AppText, makeStyles, useTheme } from '../../../core/theme';
+import { AppText, ScreenContainer } from '../../../core/components';
+import { useLocales } from '../../../core/i18n/translations';
+import { useAuthStore, authStore } from '../../../core/store/authStore';
+import { useLocale } from '../../../core/store/localeStore';
+import { makeStyles, useTheme } from '../../../core/theme';
 import { queryClient } from '../../../core/util/queryClient';
+import type { RootStackParamList } from '../../../core/navigation/RootNavigation';
 import { authApi } from '../../auth/services/authApi';
+import { useLegalDocs } from '../../legal/api/legal.api';
 
 const ProfileScreen = () => {
-  const navigation = useNavigation();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { top } = useSafeAreaInsets();
-  const { theme, isDark, toggleMode } = useTheme();
+  const { theme, mode, isDark } = useTheme();
   const s = useStyles();
-  const t = useT();
   const { user, refreshToken } = useAuthStore();
-  const activeLocale = useLocale();
-  const localesQuery = useLocales();
-  const locales = localesQuery.data ?? [];
   const [loggingOut, setLoggingOut] = useState(false);
-
-  const handleSelectLocale = (loc: LocaleOption) => {
-    localeStore.setLocale(loc.code);
-    trackEvent('language_change', {
-      targetId: loc.code,
-      targetTitle: loc.label,
-    });
-    queryClient.invalidateQueries();
-    popup.success(
-      t.languageUpdatedTitle,
-      `${loc.label} (${loc.nativeLabel})`,
-    );
-  };
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -62,16 +46,34 @@ const ProfileScreen = () => {
       setLoggingOut(false);
     }
   };
+  const activeLocale = useLocale();
+  const localesQuery = useLocales();
+  const legalQuery = useLegalDocs();
+
+  const locales = localesQuery.data ?? [];
+  const activeLanguage =
+    locales.find(loc => loc.code === activeLocale)?.label ?? activeLocale;
+  const themeLabel =
+    mode === 'system' ? 'System' : isDark ? 'Dark' : 'Light';
 
   const displayName =
     user?.name?.trim() ||
     (user?.phone ? `+91 ${user.phone}` : user?.email || 'Kafiya Barista');
   const subtitle =
     user?.email || (user?.phone ? `+91 ${user.phone}` : 'Signed in');
+  const initials = displayName
+    .replace(/[^A-Za-z ]/g, '')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase())
+    .join('');
+
+  const policies = legalQuery.data ?? [];
 
   return (
     <ScreenContainer edges={['bottom']}>
-      {/* Top Bar */}
       <View style={[s.header, { paddingTop: top }]}>
         <View style={s.headerRow}>
           <Pressable
@@ -84,7 +86,7 @@ const ProfileScreen = () => {
             ]}>
             <ArrowLeft size={18} color={theme.colors.text} strokeWidth={2.2} />
           </Pressable>
-          <AppText variant="title">{t.profileTitle}</AppText>
+          <AppText variant="title">Profile &amp; Preferences</AppText>
           <View style={s.headerSpacer} />
         </View>
       </View>
@@ -92,10 +94,20 @@ const ProfileScreen = () => {
       <ScrollView
         contentContainerStyle={s.scrollContent}
         showsVerticalScrollIndicator={false}>
-        {/* Account Card */}
-        <View style={s.profileCard}>
+        {/* Identity card — taps into Personal details */}
+        <Pressable
+          onPress={() => navigation.navigate('AccountDetails')}
+          accessibilityRole="button"
+          accessibilityLabel="Open personal details"
+          style={({ pressed }) => [s.profileCard, pressed && theme.styles.cardPressed]}>
           <View style={s.avatarCircle}>
-            <UserIcon size={26} color={theme.colors.accent} strokeWidth={2} />
+            {initials ? (
+              <AppText variant="body" tone="accent" style={s.avatarText}>
+                {initials}
+              </AppText>
+            ) : (
+              <UserIcon size={26} color={theme.colors.accent} strokeWidth={2} />
+            )}
           </View>
           <View style={s.profileMeta}>
             <AppText variant="h3" numberOfLines={1}>
@@ -110,108 +122,222 @@ const ProfileScreen = () => {
               </AppText>
             </View>
           </View>
-        </View>
+          <ChevronRight
+            size={18}
+            color={theme.colors.textTertiary}
+            strokeWidth={2}
+          />
+        </Pressable>
 
-        {/* Appearance */}
-        <View style={s.section}>
-          <AppText variant="overline" tone="tertiary" style={s.sectionTitle}>
-            {t.appearance}
-          </AppText>
-          <Pressable
-            onPress={toggleMode}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              s.settingRow,
-              pressed && theme.styles.cardPressed,
-            ]}>
-            <View style={s.rowLeft}>
-              {isDark ? (
-                <Sun size={18} color={theme.colors.accent} strokeWidth={2} />
-              ) : (
-                <Moon
-                  size={18}
-                  color={theme.colors.textSecondary}
-                  strokeWidth={2}
-                />
-              )}
-              <AppText variant="body">{t.themeMode}</AppText>
-            </View>
-            <AppText variant="label" tone="accent">
-              {isDark ? t.dark : t.light}
-            </AppText>
-          </Pressable>
-        </View>
-
-        {/* Language Selector (Dynamic from Backend) */}
+        {/* Preferences group */}
         <View style={s.section}>
           <View style={s.sectionHeaderRow}>
-            <Globe size={14} color={theme.colors.accent} strokeWidth={2} />
+            <Palette size={13} color={theme.colors.accent} strokeWidth={2} />
             <AppText variant="overline" tone="gold">
-              {t.language} {locales.length > 0 ? `(${locales.length})` : ''}
+              PREFERENCES
             </AppText>
           </View>
 
-          <View style={s.langCard}>
-            {localesQuery.isLoading ? (
-              [0, 1, 2, 3].map((idx) => (
-                <View key={idx} style={s.langRow}>
-                  <View style={{ gap: 6 }}>
-                    <SkeletonBox width={110} height={15} />
-                    <SkeletonBox width={70} height={11} />
-                  </View>
-                </View>
-              ))
-            ) : (
-              locales.map((loc, idx) => {
-                const isSelected = loc.code === activeLocale;
-                const isLast = idx === locales.length - 1;
-                return (
-                  <Pressable
-                    key={loc.code}
-                    onPress={() => handleSelectLocale(loc)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: isSelected }}
-                    style={({ pressed }) => [
-                      s.langRow,
-                      isLast && s.langRowLast,
-                      pressed && theme.styles.cardPressed,
-                    ]}>
-                    <View>
-                      <AppText variant="body">{loc.label}</AppText>
-                      <AppText variant="caption" tone="tertiary">
-                        {loc.nativeLabel}
-                      </AppText>
-                    </View>
+          <View style={s.card}>
+            <Pressable
+              onPress={() => navigation.navigate('Appearance')}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.row, pressed && theme.styles.cardPressed]}>
+              <View style={s.rowIcon}>
+                {isDark ? (
+                  <Sun size={17} color={theme.colors.accent} strokeWidth={2} />
+                ) : (
+                  <Moon size={17} color={theme.colors.textSecondary} strokeWidth={2} />
+                )}
+              </View>
+              <View style={s.rowText}>
+                <AppText variant="body">Appearance</AppText>
+                <AppText variant="caption" tone="tertiary">
+                  Light, dark or match your phone
+                </AppText>
+              </View>
+              <View style={s.valuePill}>
+                <AppText variant="caption" tone="accent" style={s.valueText}>
+                  {themeLabel}
+                </AppText>
+              </View>
+              <ChevronRight
+                size={16}
+                color={theme.colors.textTertiary}
+                strokeWidth={2}
+              />
+            </Pressable>
 
-                    {isSelected ? (
-                      <View style={s.checkCircle}>
-                        <Check
-                          size={14}
-                          color={theme.colors.onPrimary}
-                          strokeWidth={2.5}
-                        />
-                      </View>
+            <Pressable
+              onPress={() => navigation.navigate('LanguagePrefs')}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.row,
+                s.rowLast,
+                pressed && theme.styles.cardPressed,
+              ]}>
+              <View style={s.rowIcon}>
+                <Globe size={17} color={theme.colors.accent} strokeWidth={2} />
+              </View>
+              <View style={s.rowText}>
+                <AppText variant="body">Language</AppText>
+                <AppText variant="caption" tone="tertiary">
+                  {locales.length > 0
+                    ? `${locales.length} languages available`
+                    : 'Loading languages…'}
+                </AppText>
+              </View>
+              <View style={s.valuePill}>
+                <AppText variant="caption" tone="accent" style={s.valueText}>
+                  {activeLanguage}
+                </AppText>
+              </View>
+              <ChevronRight
+                size={16}
+                color={theme.colors.textTertiary}
+                strokeWidth={2}
+              />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Legal group — every published policy becomes its own row */}
+        <View style={s.section}>
+          <View style={s.sectionHeaderRow}>
+            <ShieldCheck size={13} color={theme.colors.accent} strokeWidth={2} />
+            <AppText variant="overline" tone="gold">
+              LEGAL
+            </AppText>
+          </View>
+
+          <View style={s.card}>
+            {legalQuery.isLoading ? (
+              <View style={s.row}>
+                <AppText variant="bodySm" tone="tertiary">
+                  Loading policies…
+                </AppText>
+              </View>
+            ) : policies.length === 0 ? (
+              <View style={s.row}>
+                <AppText variant="bodySm" tone="tertiary">
+                  No published policies yet.
+                </AppText>
+              </View>
+            ) : (
+              policies.map((doc, idx) => (
+                <Pressable
+                  key={doc.slug}
+                  onPress={() =>
+                    navigation.navigate('LegalDoc', { slug: doc.slug })
+                  }
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    s.row,
+                    idx === policies.length - 1 && s.rowLast,
+                    pressed && theme.styles.cardPressed,
+                  ]}>
+                  <View style={s.rowIcon}>
+                    <ShieldCheck
+                      size={17}
+                      color={theme.colors.textSecondary}
+                      strokeWidth={2}
+                    />
+                  </View>
+                  <View style={s.rowText}>
+                    <AppText variant="body">{doc.title}</AppText>
+                    {doc.summary ? (
+                      <AppText variant="caption" tone="tertiary" numberOfLines={1}>
+                        {doc.summary}
+                      </AppText>
                     ) : null}
-                  </Pressable>
-                );
-              })
+                  </View>
+                  <ChevronRight
+                    size={16}
+                    color={theme.colors.textTertiary}
+                    strokeWidth={2}
+                  />
+                </Pressable>
+              ))
             )}
           </View>
         </View>
 
-        {/* Logout */}
-        <View style={s.logoutWrap}>
-          <AppButton
-            title={t.logOut}
-            variant="secondary"
-            size="lg"
-            loading={loggingOut}
-            onPress={handleLogout}
-            style={s.logoutBtn}
-            leftIcon={
-              <LogOut size={16} color={theme.colors.danger} strokeWidth={2.2} />
-            }
-          />
+        <View style={s.footnote}>
+          <AppText variant="overline" tone="gold">
+            KAFIYA BARISTA
+          </AppText>
+          <AppText variant="caption" tone="tertiary" style={s.footnoteText}>
+            480+ coffee recipes, brew ratios and café-grade method notes.
+          </AppText>
+          <AppText variant="caption" tone="tertiary">
+            Version 1.0
+          </AppText>
+        </View>
+
+        {/* Account actions — log out and the BillKarta-style delete flow */}
+        <View style={s.section}>
+          <View style={s.sectionHeaderRow}>
+            <LogOut size={13} color={theme.colors.accent} strokeWidth={2} />
+            <AppText variant="overline" tone="gold">
+              ACCOUNT
+            </AppText>
+          </View>
+
+          <View style={s.card}>
+            <Pressable
+              onPress={handleLogout}
+              disabled={loggingOut}
+              accessibilityRole="button"
+              accessibilityState={{ busy: loggingOut }}
+              style={({ pressed }) => [
+                s.row,
+                pressed && theme.styles.cardPressed,
+              ]}>
+              <View style={s.rowIcon}>
+                <LogOut size={17} color={theme.colors.text} strokeWidth={2} />
+              </View>
+              <View style={s.rowText}>
+                <AppText variant="body">
+                  {loggingOut ? 'Logging out…' : 'Log out'}
+                </AppText>
+                <AppText variant="caption" tone="tertiary">
+                  End the session on this device
+                </AppText>
+              </View>
+              <ChevronRight
+                size={16}
+                color={theme.colors.textTertiary}
+                strokeWidth={2}
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={() => navigation.navigate('DeleteAccount')}
+              accessibilityRole="button"
+              accessibilityLabel="Delete account"
+              style={({ pressed }) => [
+                s.row,
+                s.rowLast,
+                pressed && theme.styles.cardPressed,
+              ]}>
+              <View style={[s.rowIcon, s.rowIconDanger]}>
+                <Trash2 size={17} color={theme.colors.danger} strokeWidth={2} />
+              </View>
+              <View style={s.rowText}>
+                <AppText variant="body" tone="danger">
+                  Delete account
+                </AppText>
+                <AppText variant="caption" tone="tertiary">
+                  Permanently remove your data
+                </AppText>
+              </View>
+              <ChevronRight
+                size={16}
+                color={theme.colors.textTertiary}
+                strokeWidth={2}
+              />
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
     </ScreenContainer>
@@ -268,6 +394,10 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  avatarText: {
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
   profileMeta: {
     flex: 1,
     gap: 3,
@@ -287,63 +417,66 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
   section: {
     gap: spacing.sm,
   },
-  sectionTitle: {
-    paddingHorizontal: spacing.xs,
-  },
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: spacing.xs,
   },
-  settingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: size.hairline,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.lg,
-    height: 54,
-  },
-  rowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  langCard: {
+  card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     borderWidth: size.hairline,
     borderColor: colors.border,
     overflow: 'hidden',
+    ...shadow.xs,
   },
-  langRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: size.hairline,
     borderBottomColor: colors.border,
   },
-  langRowLast: {
+  rowLast: {
     borderBottomWidth: 0,
   },
-  checkCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
+  rowIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceSunken,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoutWrap: {
-    marginTop: spacing.sm,
+  rowIconDanger: {
+    backgroundColor: colors.dangerSoft,
   },
-  logoutBtn: {
-    borderColor: colors.danger,
+  rowText: {
+    flex: 1,
+    gap: 1,
+  },
+  valuePill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accentSoft,
+  },
+  valueText: {
+    fontSize: 10,
+    lineHeight: 13,
+    fontWeight: '700',
+  },
+  footnote: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.md,
+  },
+  footnoteText: {
+    textAlign: 'center',
+    lineHeight: 17,
   },
 }));
 

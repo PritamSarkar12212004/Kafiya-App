@@ -27,6 +27,26 @@ export const API_ORIGIN = __DEV__ ? DEV_API_ORIGIN : PROD_API_ORIGIN;
 
 let activeOrigin = API_ORIGIN;
 
+/**
+ * Origin changes when the Android emulator fallback kicks in. Anything holding
+ * a long-lived connection (the Socket.IO client) must move with it, otherwise
+ * it keeps retrying a host the API already gave up on.
+ */
+const originListeners = new Set<(origin: string) => void>();
+
+function setActiveOrigin(next: string): void {
+  if (next === activeOrigin) return;
+  activeOrigin = next;
+  originListeners.forEach(listener => listener(next));
+}
+
+export function onApiOriginChange(listener: (origin: string) => void): () => void {
+  originListeners.add(listener);
+  return () => {
+    originListeners.delete(listener);
+  };
+}
+
 /** Current origin — may differ from {@link API_ORIGIN} after emulator fallback. */
 export const getApiOrigin = (): string => activeOrigin;
 
@@ -91,7 +111,7 @@ apiClient.interceptors.response.use(
 
     if (shouldTryEmulatorFallback && originalRequest) {
       originalRequest._fallbackRetry = true;
-      activeOrigin = EMULATOR_FALLBACK_ORIGIN;
+      setActiveOrigin(EMULATOR_FALLBACK_ORIGIN);
       originalRequest.baseURL = getApiBaseUrl();
       return apiClient(originalRequest);
     }

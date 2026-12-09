@@ -13,6 +13,8 @@ type PhoneInputFieldProps = {
   onFocus: () => void;
   onBlur: () => void;
   onSubmitEditing: () => void;
+  /** Demo mode: the admin-set number is shown but can't be edited. */
+  readOnly?: boolean;
 };
 export function PhoneInputField({
   value,
@@ -22,6 +24,7 @@ export function PhoneInputField({
   onFocus,
   onBlur,
   onSubmitEditing,
+  readOnly = false,
 }: PhoneInputFieldProps) {
   const { theme } = useTheme();
   const s = useAuthStyles();
@@ -60,8 +63,10 @@ export function PhoneInputField({
           keyboardType="phone-pad"
           maxLength={10}
           returnKeyType="done"
+          editable={!readOnly}
           style={s.textInput}
           accessibilityLabel="Phone number"
+          accessibilityState={{ disabled: readOnly }}
         />
       </View>
     </View>

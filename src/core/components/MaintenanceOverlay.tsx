@@ -1,7 +1,6 @@
 import React from 'react';
 import { Modal, View } from 'react-native';
-import { RefreshCw, Wrench } from 'lucide-react-native';
-import { AppButton } from './button';
+import { Wrench } from 'lucide-react-native';
 import { AppText } from './text';
 import { useRemoteAppConfig } from '../hooks/useRemoteAppConfig';
 import { makeStyles, useTheme } from '../theme';
@@ -13,7 +12,7 @@ import { makeStyles, useTheme } from '../theme';
 export function MaintenanceOverlay() {
   const { theme } = useTheme();
   const s = useStyles();
-  const { data: config, isFetching, refetch } = useRemoteAppConfig();
+  const { data: config } = useRemoteAppConfig();
 
   const isMaintenance = Boolean(config?.maintenanceMode);
 
@@ -51,22 +50,6 @@ export function MaintenanceOverlay() {
             {config?.maintenanceMessage ||
               'We are upgrading Kafiya Barista with fresh improvements. Please check back in a few minutes.'}
           </AppText>
-
-          <AppButton
-            title={isFetching ? 'Checking Status...' : 'Check Status Again'}
-            variant="gold"
-            size="lg"
-            loading={isFetching}
-            onPress={() => {
-              refetch();
-            }}
-            style={s.retryBtn}
-            leftIcon={
-              !isFetching ? (
-                <RefreshCw size={18} color={theme.colors.onPrimary} strokeWidth={2.2} />
-              ) : undefined
-            }
-          />
         </View>
       </View>
     </Modal>
@@ -139,9 +122,5 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
   message: {
     textAlign: 'center',
     lineHeight: 20,
-    marginBottom: spacing['2xl'],
-  },
-  retryBtn: {
-    width: '100%',
   },
 }));

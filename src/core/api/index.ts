@@ -4,6 +4,7 @@ export {
   apiClient,
   getApiBaseUrl,
   getApiOrigin,
+  onApiOriginChange,
   resolveAssetUrl,
 } from './client';
 export { apiDelete, apiGet, apiPatch, apiPost } from './request';

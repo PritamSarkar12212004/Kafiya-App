@@ -5,7 +5,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AuthScreen from '../../modules/auth/screens/AuthScreen';
 import CategoryRecipesScreen from '../../modules/collection/screens/CategoryRecipesScreen';
 import DashBoard from '../../modules/dashboard/screens/DashboardScreen';
+import AccountDetailsScreen from '../../modules/profile/screens/AccountDetailsScreen';
+import AppearanceScreen from '../../modules/profile/screens/AppearanceScreen';
+import DeleteAccountScreen from '../../modules/profile/screens/DeleteAccountScreen';
+import LanguageScreen from '../../modules/profile/screens/LanguageScreen';
 import ProfileScreen from '../../modules/profile/screens/ProfileScreen';
+import LegalDocScreen from '../../modules/legal/screens/LegalDocScreen';
 import RecipeDetailScreen from '../../modules/recipe/screens/RecipeDetailScreen';
 import SearchScreen from '../../modules/search/screens/SearchScreen';
 import { useAuthStore } from '../store/authStore';
@@ -18,6 +23,11 @@ export type RootStackParamList = {
   RecipeDetail: { recipeId?: string } | undefined;
   Search: undefined;
   Profile: undefined;
+  AccountDetails: undefined;
+  Appearance: undefined;
+  LanguagePrefs: undefined;
+  DeleteAccount: undefined;
+  LegalDoc: { slug: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -59,6 +69,11 @@ const RootNavigation = () => {
             <Stack.Screen name="RecipeDetail" component={RecipeDetailScreen} />
             <Stack.Screen name="Search" component={SearchScreen} />
             <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen name="AccountDetails" component={AccountDetailsScreen} />
+            <Stack.Screen name="Appearance" component={AppearanceScreen} />
+            <Stack.Screen name="LanguagePrefs" component={LanguageScreen} />
+            <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
+            <Stack.Screen name="LegalDoc" component={LegalDocScreen} />
           </>
         )}
       </Stack.Navigator>

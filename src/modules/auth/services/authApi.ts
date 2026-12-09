@@ -1,4 +1,4 @@
-import { apiPost } from '../../../core/api';
+import { apiDelete, apiPost } from '../../../core/api';
 import type { AuthUser } from '../../../core/store/authStore';
 
 type ApiEnvelope<T> = {
@@ -11,6 +11,8 @@ export type RequestOtpResponse = {
   phone: string;
   expiresInSeconds: number;
   devOtp?: string;
+  /** Set when this phone is the configured reviewer account. */
+  isDemoReviewer?: boolean;
 };
 
 export type VerifyOtpResponse = {
@@ -38,6 +40,10 @@ export const authApi = {
       { phone, otp },
     ),
 
+  /** One-tap reviewer session — the backend owns the reviewer phone + OTP. */
+  demoLogin: () =>
+    apiPost<ApiEnvelope<VerifyOtpResponse>>('/auth/demo-login'),
+
   googleSignIn: (idToken: string) =>
     apiPost<ApiEnvelope<VerifyOtpResponse>, { idToken: string }>(
       '/auth/google',
@@ -49,4 +55,10 @@ export const authApi = {
       '/auth/logout',
       { refreshToken },
     ),
+
+  /**
+   * Irreversible: removes the account, its sessions and its analytics rows.
+   * The backend rejects admin accounts (they must be demoted first).
+   */
+  deleteAccount: () => apiDelete<ApiEnvelope<null>>('/auth/account'),
 };

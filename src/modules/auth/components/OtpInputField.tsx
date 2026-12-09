@@ -10,6 +10,8 @@ type OtpInputFieldProps = {
   disabled?: boolean;
   onChangeText: (text: string) => void;
   onSubmitEditing?: () => void;
+  /** Demo mode: the admin-set code is filled in and locked. */
+  readOnly?: boolean;
 };
 
 export function OtpInputField({
@@ -18,6 +20,7 @@ export function OtpInputField({
   disabled = false,
   onChangeText,
   onSubmitEditing,
+  readOnly = false,
 }: OtpInputFieldProps) {
   const s = useAuthStyles();
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -25,7 +28,7 @@ export function OtpInputField({
 
   const focusInput = () => {
     const input = inputRef.current;
-    if (!input || disabled) {
+    if (!input || disabled || readOnly) {
       return;
     }
 
@@ -80,8 +83,8 @@ export function OtpInputField({
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
         maxLength={OTP_LENGTH}
-        editable={!disabled}
-        autoFocus
+        editable={!disabled && !readOnly}
+        autoFocus={!readOnly}
         caretHidden
         style={s.otpHiddenInput}
         accessibilityLabel="6-digit verification code"
