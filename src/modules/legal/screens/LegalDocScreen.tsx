@@ -76,17 +76,31 @@ export default function LegalDocScreen() {
       </View>
 
       {isLoading ? (
-        <View style={s.loadingWrap}>
+        <ScrollView
+          contentContainerStyle={s.scrollContent}
+          showsVerticalScrollIndicator={false}>
           <SkeletonGroup>
-            <View style={s.loadingInner}>
-              <SkeletonBox width="60%" height={18} />
-              <SkeletonBox height={12} />
-              <SkeletonBox width="92%" height={12} />
-              <SkeletonBox width="74%" height={12} />
-              <SkeletonBox height={12} />
+            <View style={{ gap: 8, marginBottom: 16 }}>
+              <SkeletonBox width="88%" height={13} borderRadius={6} />
+              <SkeletonBox width="64%" height={13} borderRadius={6} />
+            </View>
+            <View style={[s.card, { gap: 12 }]}>
+              <SkeletonBox width="52%" height={20} borderRadius={6} />
+              <SkeletonBox width="100%" height={12} borderRadius={5} />
+              <SkeletonBox width="94%" height={12} borderRadius={5} />
+              <SkeletonBox width="82%" height={12} borderRadius={5} />
+              <View style={{ height: 6 }} />
+              <SkeletonBox width="44%" height={16} borderRadius={6} />
+              <SkeletonBox width="96%" height={12} borderRadius={5} />
+              <SkeletonBox width="90%" height={12} borderRadius={5} />
+              <SkeletonBox width="76%" height={12} borderRadius={5} />
+              <View style={{ height: 6 }} />
+              <SkeletonBox width="48%" height={16} borderRadius={6} />
+              <SkeletonBox width="92%" height={12} borderRadius={5} />
+              <SkeletonBox width="85%" height={12} borderRadius={5} />
             </View>
           </SkeletonGroup>
-        </View>
+        </ScrollView>
       ) : isError ? (
         <NetworkErrorState
           error={error}

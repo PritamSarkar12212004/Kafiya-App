@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AuthScreen from '../../modules/auth/screens/AuthScreen';
@@ -32,18 +32,27 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+const SPLASH_LOGO = require('../../../assets/images/splash-logo.png');
+
 const RootNavigation = () => {
   const { theme } = useTheme();
   const { isAuthenticated, isHydrated } = useAuthStore();
 
   if (!isHydrated) {
     return (
-      <View
-        style={[
-          styles.splash,
-          { backgroundColor: theme.colors.background },
-        ]}>
-        <ActivityIndicator size="small" color={theme.colors.accent} />
+      <View style={styles.splash}>
+        <Image
+          source={SPLASH_LOGO}
+          style={styles.splashIcon}
+          resizeMode="contain"
+        />
+        <Text style={styles.splashTitle}>KAFIYA</Text>
+        <Text style={styles.splashSubtitle}>BARISTA HANDBOOK</Text>
+        <ActivityIndicator
+          size="small"
+          color="#D8AF66"
+          style={styles.splashLoader}
+        />
       </View>
     );
   }
@@ -86,6 +95,28 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#15100C',
+  },
+  splashIcon: {
+    width: 190,
+    height: 190,
+  },
+  splashTitle: {
+    marginTop: 12,
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: 4,
+    color: '#F5EFE6',
+  },
+  splashSubtitle: {
+    marginTop: 4,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 2.5,
+    color: '#D8AF66',
+  },
+  splashLoader: {
+    marginTop: 28,
   },
 });
 

@@ -1,32 +1,32 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Check, Coffee, RefreshCw, ServerCrash, WifiOff } from 'lucide-react-native';
+import {
+  Coffee,
+  RefreshCw,
+  ServerCrash,
+  ShieldCheck,
+  WifiOff,
+} from 'lucide-react-native';
 import { ApiError } from '../../api/client';
 import { AppButton, AppText, makeStyles, useTheme } from '../../theme';
 
 type FailureKind = 'offline' | 'server' | 'unknown';
 
 export type NetworkErrorStateProps = {
-  /** The caught error — an `ApiError` is inspected to pick the right copy. */
   error?: unknown;
-  /** Retry handler. When given, an automatic retry countdown runs too. */
   onRetry?: () => void;
   isRetrying?: boolean;
-  /** Inline version for a section inside a screen (search, a list). */
   compact?: boolean;
-  /** Optional escape hatch, e.g. "Go back" on a detail screen. */
   onBack?: () => void;
   title?: string;
   message?: string;
-  /** 0 disables the automatic retry. */
   autoRetrySeconds?: number;
+  detail?: string;
+  showAssurance?: boolean;
 };
 
-const RING_SIZE = 132;
-const RING_STROKE = 3;
-const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const STROKE = 2.5;
 
 function classify(error: unknown): FailureKind {
   if (!(error instanceof ApiError)) return 'unknown';
@@ -40,31 +40,31 @@ const COPY: Record<
   { overline: string; title: string; message: string }
 > = {
   offline: {
-    overline: 'CONNECTION LOST',
+    overline: 'No connection',
     title: "Couldn't reach the bar",
     message:
-      'We lost the signal to the Kafiya kitchen. Nothing is broken — your brews, collections and the timer all keep working.',
+      'The signal to the Kafiya Barista dropped. Nothing is lost — your brews, collections and the timer all keep working.',
   },
   server: {
-    overline: 'KITCHEN IS BUSY',
+    overline: 'Bar is busy',
     title: 'The bar is taking a moment',
     message:
       'Our servers are catching their breath. Give it a few seconds and the taps will flow again.',
   },
   unknown: {
-    overline: 'SOMETHING SPILLED',
+    overline: 'Something spilled',
     title: "This cup didn't pour",
-    message: 'That request came back with an unexpected answer. Try once more, it usually settles.',
+    message:
+      'That request came back with an unexpected answer. Try once more — it usually settles.',
   },
 };
 
-/**
- * The single "we can't talk to the backend right now" screen.
- *
- * Deliberately reassuring rather than alarming: it names the failure, keeps the
- * brand voice, shows how long until the next automatic retry as an SVG ring,
- * and reminds the user that offline features are unaffected.
- */
+const ICONS = {
+  offline: WifiOff,
+  server: ServerCrash,
+  unknown: Coffee,
+} as const;
+
 export function NetworkErrorState({
   error,
   onRetry,
@@ -74,6 +74,8 @@ export function NetworkErrorState({
   title,
   message,
   autoRetrySeconds = 8,
+  detail,
+  showAssurance = true,
 }: NetworkErrorStateProps) {
   const { theme } = useTheme();
   const s = useStyles();
@@ -83,11 +85,19 @@ export function NetworkErrorState({
   const resolvedTitle = title ?? copy.title;
   const resolvedMessage = message ?? copy.message;
 
+  const detailText = useMemo(() => {
+    if (detail) return detail;
+    if (kind !== 'offline' && error instanceof Error && error.message) {
+      const raw = error.message.trim();
+      return raw.length > 140 ? `${raw.slice(0, 137)}…` : raw;
+    }
+    return null;
+  }, [detail, error, kind]);
+
   const [secondsLeft, setSecondsLeft] = useState(autoRetrySeconds);
   const retryRef = useRef(onRetry);
   retryRef.current = onRetry;
 
-  // Restart the countdown whenever a new failure arrives.
   useEffect(() => {
     setSecondsLeft(autoRetrySeconds);
   }, [autoRetrySeconds, error]);
@@ -106,20 +116,30 @@ export function NetworkErrorState({
     return () => clearInterval(id);
   }, [autoRetrySeconds, isRetrying, onRetry]);
 
-  // Slow breathing halo behind the icon — native driver, no layout work.
+  const enter = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(enter, {
+      toValue: 1,
+      duration: 460,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [enter]);
+
   const breathe = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (isRetrying) return undefined;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(breathe, {
           toValue: 1,
-          duration: 2200,
+          duration: 2400,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
         Animated.timing(breathe, {
           toValue: 0,
-          duration: 2200,
+          duration: 2400,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
@@ -127,18 +147,58 @@ export function NetworkErrorState({
     );
     loop.start();
     return () => loop.stop();
-  }, [breathe]);
+  }, [breathe, isRetrying]);
 
-  const haloStyle = {
-    opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] }),
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!isRetrying) {
+      pulse.setValue(0);
+      return undefined;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 620,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 620,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [isRetrying, pulse]);
+
+  const enterStyle = {
+    opacity: enter,
     transform: [
-      { scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.08] }) },
+      {
+        translateY: enter.interpolate({
+          inputRange: [0, 1],
+          outputRange: [14, 0],
+        }),
+      },
     ],
   };
 
-  const RingIcon = kind === 'offline' ? WifiOff : kind === 'server' ? ServerCrash : Coffee;
-  const ringSize = compact ? 76 : RING_SIZE;
-  const scale = ringSize / RING_SIZE;
+  const haloStyle = {
+    opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }),
+    transform: [
+      {
+        scale: breathe.interpolate({
+          inputRange: [0, 1],
+          outputRange: [1, 1.12],
+        }),
+      },
+    ],
+  };
+
   const progress =
     autoRetrySeconds > 0 && !isRetrying
       ? Math.max(0, Math.min(1, secondsLeft / autoRetrySeconds))
@@ -149,144 +209,188 @@ export function NetworkErrorState({
     : isRetrying
     ? 'Reconnecting…'
     : autoRetrySeconds > 0
-    ? `Trying again automatically in ${secondsLeft}s`
-    : 'Pull down or tap retry';
+    ? `Retrying automatically in ${secondsLeft}s`
+    : 'Tap retry when you’re ready';
 
-  const ring = (
-    <View style={[s.ringWrap, { width: ringSize, height: ringSize }]}>
+  const Icon = ICONS[kind];
+
+  const tile = compact ? 48 : 76;
+  const ring = tile + (compact ? 18 : 30);
+  const ringR = (ring - STROKE) / 2;
+  const circumference = 2 * Math.PI * ringR;
+
+  const iconStack = (
+    <View style={[s.tileWrap, { width: ring, height: ring }]}>
       <Animated.View
-        style={[s.halo, { width: ringSize, height: ringSize, borderRadius: ringSize / 2 }, haloStyle]}
+        style={[
+          s.halo,
+          { width: ring, height: ring, borderRadius: ring / 2 },
+          isRetrying
+            ? {
+                opacity: pulse.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.55, 1],
+                }),
+                transform: [
+                  {
+                    scale: pulse.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [1, 1.05],
+                    }),
+                  },
+                ],
+              }
+            : haloStyle,
+        ]}
       />
-      <Svg width={ringSize} height={ringSize}>
+      <Svg width={ring} height={ring} style={s.ringSvg}>
         <Circle
-          cx={ringSize / 2}
-          cy={ringSize / 2}
-          r={(ringSize - RING_STROKE) / 2}
+          cx={ring / 2}
+          cy={ring / 2}
+          r={ringR}
           stroke={theme.colors.border}
-          strokeWidth={RING_STROKE}
+          strokeWidth={STROKE}
           fill="none"
         />
         <Circle
-          cx={ringSize / 2}
-          cy={ringSize / 2}
-          r={(ringSize - RING_STROKE) / 2}
+          cx={ring / 2}
+          cy={ring / 2}
+          r={ringR}
           stroke={theme.colors.accent}
-          strokeWidth={RING_STROKE}
+          strokeWidth={STROKE}
           strokeLinecap="round"
-          strokeDasharray={`${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`}
-          strokeDashoffset={RING_CIRCUMFERENCE * (1 - progress)}
+          strokeDasharray={`${circumference} ${circumference}`}
+          strokeDashoffset={circumference * (1 - progress)}
           fill="none"
-          transform={`rotate(-90 ${ringSize / 2} ${ringSize / 2})`}
+          transform={`rotate(-90 ${ring / 2} ${ring / 2})`}
         />
       </Svg>
-      <View style={s.iconAbs}>
-        <RingIcon
-          size={compact ? 20 : 34}
+      <View
+        style={[
+          s.tile,
+          { width: tile, height: tile, borderRadius: compact ? 16 : 26 },
+        ]}
+      >
+        <Icon
+          size={compact ? 20 : 30}
           color={theme.colors.accent}
-          strokeWidth={compact ? 2 : 1.7}
+          strokeWidth={1.8}
         />
       </View>
-      {/* keeps the unused `scale` honest for future size tweaks */}
-      <View style={{ width: scale * 0, height: 0 }} />
     </View>
+  );
+
+  const badge = (
+    <View style={s.badge}>
+      <View
+        style={[
+          s.badgeDot,
+          {
+            backgroundColor:
+              kind === 'server' ? theme.colors.warning : theme.colors.danger,
+          },
+        ]}
+      />
+      <AppText variant="overline" tone="secondary" style={s.badgeText}>
+        {copy.overline}
+      </AppText>
+    </View>
+  );
+
+  const actions = (
+    <>
+      {onRetry ? (
+        <AppButton
+          title="Try again"
+          variant={compact ? 'secondary' : 'primary'}
+          size={compact ? 'sm' : 'lg'}
+          loading={isRetrying}
+          onPress={onRetry}
+          style={compact ? undefined : s.cta}
+          leftIcon={
+            !isRetrying ? (
+              <RefreshCw
+                size={compact ? 13 : 16}
+                color={compact ? theme.colors.text : theme.colors.onPrimary}
+                strokeWidth={2.4}
+              />
+            ) : undefined
+          }
+        />
+      ) : null}
+      {onBack ? (
+        <AppButton
+          title="Go back"
+          variant="ghost"
+          size={compact ? 'sm' : 'md'}
+          onPress={onBack}
+          style={compact ? undefined : s.backBtn}
+        />
+      ) : null}
+    </>
   );
 
   if (compact) {
     return (
-      <View style={s.compactWrap}>
-        {ring}
+      <Animated.View
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        style={[s.compactWrap, enterStyle]}
+      >
+        {iconStack}
         <View style={s.compactBody}>
-          <AppText variant="body" style={s.compactTitle}>
+          <AppText variant="title" style={s.compactTitle}>
             {resolvedTitle}
           </AppText>
           <AppText variant="caption" tone="tertiary" style={s.compactMessage}>
             {resolvedMessage}
           </AppText>
+          <View style={s.compactActions}>{actions}</View>
           {countdownLabel ? (
-            <AppText variant="caption" tone="accent" style={s.compactCountdown}>
+            <AppText
+              variant="caption"
+              tone="tertiary"
+              style={s.compactCountdown}
+            >
               {countdownLabel}
             </AppText>
           ) : null}
-          <View style={s.compactActions}>
-            {onRetry ? (
-              <AppButton
-                title="Try again"
-                variant="gold"
-                size="sm"
-                loading={isRetrying}
-                onPress={onRetry}
-                leftIcon={
-                  !isRetrying ? (
-                    <RefreshCw size={14} color={theme.colors.onPrimary} strokeWidth={2.4} />
-                  ) : undefined
-                }
-              />
-            ) : null}
-            {onBack ? (
-              <AppButton title="Go back" variant="ghost" size="sm" onPress={onBack} />
-            ) : null}
-          </View>
         </View>
-      </View>
+      </Animated.View>
     );
   }
 
   return (
     <View style={s.wrap}>
-      <View style={s.card}>
-        {ring}
+      <Animated.View
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        style={[s.content, enterStyle]}
+      >
+        {iconStack}
+        {badge}
 
-        <AppText variant="overline" tone="gold" style={s.overline}>
-          {copy.overline}
-        </AppText>
-        <AppText variant="h2" style={s.title}>
+        <AppText variant="h1" style={s.title}>
           {resolvedTitle}
         </AppText>
         <AppText variant="bodySm" tone="secondary" style={s.message}>
           {resolvedMessage}
         </AppText>
 
-        <View style={s.offlineRow}>
-          <View style={s.offlineChip}>
-            <Check size={12} color={theme.colors.success} strokeWidth={3} />
-            <AppText variant="caption" tone="secondary">
-              Brew timer works
+        {detailText ? (
+          <View style={s.detailBox}>
+            <AppText
+              variant="mono"
+              tone="tertiary"
+              numberOfLines={3}
+              style={s.detailText}
+            >
+              {detailText}
             </AppText>
           </View>
-          <View style={s.offlineChip}>
-            <Check size={12} color={theme.colors.success} strokeWidth={3} />
-            <AppText variant="caption" tone="secondary">
-              Saved brews stay
-            </AppText>
-          </View>
-        </View>
-
-        {onRetry ? (
-          <AppButton
-            title="Try again"
-            variant="gold"
-            size="lg"
-            loading={isRetrying}
-            onPress={onRetry}
-            style={s.cta}
-            leftIcon={
-              !isRetrying ? (
-                <RefreshCw size={17} color={theme.colors.onPrimary} strokeWidth={2.4} />
-              ) : undefined
-            }
-          />
         ) : null}
-
-        {onBack ? (
-          <AppButton title="Go back" variant="ghost" size="sm" onPress={onBack} style={s.backBtn} />
-        ) : null}
-
-        {countdownLabel ? (
-          <AppText variant="caption" tone="tertiary" style={s.countdown}>
-            {countdownLabel}
-          </AppText>
-        ) : null}
-      </View>
+        <View style={s.actions}>{actions}</View>
+      </Animated.View>
     </View>
   );
 }
@@ -296,83 +400,150 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing['2xl'],
+    paddingHorizontal: spacing['2xl'],
+    paddingVertical: spacing['3xl'],
   },
-  card: {
+  content: {
     width: '100%',
-    maxWidth: 380,
+    maxWidth: 400,
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing['2xl'],
-    borderRadius: radius['2xl'],
-    backgroundColor: colors.surface,
-    borderWidth: size.hairline,
-    borderColor: colors.border,
-    ...shadow.md,
   },
-  ringWrap: {
+
+  /* — icon — */
+  tileWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xl,
   },
   halo: {
     position: 'absolute',
     backgroundColor: colors.accentSoft,
   },
-  iconAbs: {
-    ...({ position: 'absolute' } as const),
+  ringSvg: {
+    position: 'absolute',
+  },
+  tile: {
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: size.border,
+    borderColor: colors.border,
+    ...shadow.sm,
   },
-  overline: {
-    letterSpacing: 1.6,
-    marginBottom: spacing.xs,
+
+  /* — badge — */
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSunken,
+    borderWidth: size.hairline,
+    borderColor: colors.border,
+    marginBottom: spacing.lg,
   },
+  badgeDot: {
+    width: 5,
+    height: 5,
+    borderRadius: radius.pill,
+  },
+  badgeText: {
+    letterSpacing: 1.2,
+  },
+
+  /* — copy — */
   title: {
     textAlign: 'center',
   },
   message: {
     textAlign: 'center',
     marginTop: spacing.sm,
-    lineHeight: 20,
+    maxWidth: 320,
   },
-  offlineRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: spacing.sm,
+  detailBox: {
     marginTop: spacing.lg,
-  },
-  offlineChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 1,
-    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
     backgroundColor: colors.surfaceSunken,
     borderWidth: size.hairline,
     borderColor: colors.border,
+    maxWidth: 320,
+  },
+  detailText: {
+    textAlign: 'center',
+  },
+
+  /* — reassurance — */
+  assurance: {
+    width: '100%',
+    marginTop: spacing.xl,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: size.hairline,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  assuranceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  assuranceDivider: {
+    borderTopWidth: size.hairline,
+    borderTopColor: colors.border,
+  },
+  assuranceIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.successSoft,
+  },
+  assuranceLabel: {
+    flex: 1,
+  },
+
+  /* — actions — */
+  actions: {
+    width: '100%',
+    alignItems: 'stretch',
+    marginTop: spacing.xl,
+    gap: spacing.xs,
   },
   cta: {
     width: '100%',
-    marginTop: spacing.xl,
   },
   backBtn: {
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
-  countdown: {
-    marginTop: spacing.md,
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
   },
+  footerDot: {
+    width: 5,
+    height: 5,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent,
+  },
+
+  /* — compact — */
   compactWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.lg,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
+    marginHorizontal: spacing.xl,
+    marginTop: spacing.xl,
     padding: spacing.lg,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: size.hairline,
     borderColor: colors.border,
@@ -382,18 +553,19 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
     flex: 1,
   },
   compactTitle: {
-    fontWeight: '600',
+    letterSpacing: -0.2,
   },
   compactMessage: {
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  compactCountdown: {
-    marginTop: spacing.xs,
+    marginTop: 3,
+    lineHeight: 17,
   },
   compactActions: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
     marginTop: spacing.md,
+  },
+  compactCountdown: {
+    marginTop: spacing.sm,
   },
 }));

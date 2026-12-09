@@ -15,7 +15,12 @@ import {
   User as UserIcon,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, ScreenContainer } from '../../../core/components';
+import {
+  AppText,
+  ScreenContainer,
+  SkeletonBox,
+  SkeletonGroup,
+} from '../../../core/components';
 import { useLocales } from '../../../core/i18n/translations';
 import { useAuthStore, authStore } from '../../../core/store/authStore';
 import { useLocale } from '../../../core/store/localeStore';
@@ -212,11 +217,19 @@ const ProfileScreen = () => {
 
           <View style={s.card}>
             {legalQuery.isLoading ? (
-              <View style={s.row}>
-                <AppText variant="bodySm" tone="tertiary">
-                  Loading policies…
-                </AppText>
-              </View>
+              <SkeletonGroup>
+                {[0, 1].map((idx) => (
+                  <View
+                    key={idx}
+                    style={[s.row, idx === 1 && s.rowLast]}>
+                    <SkeletonBox width={36} height={36} borderRadius={18} />
+                    <View style={[s.rowText, { gap: 6 }]}>
+                      <SkeletonBox width="52%" height={14} borderRadius={6} />
+                      <SkeletonBox width="78%" height={11} borderRadius={5} />
+                    </View>
+                  </View>
+                ))}
+              </SkeletonGroup>
             ) : policies.length === 0 ? (
               <View style={s.row}>
                 <AppText variant="bodySm" tone="tertiary">

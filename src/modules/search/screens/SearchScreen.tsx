@@ -14,6 +14,7 @@ import { ArrowLeft, Coffee, Search, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { trackEvent } from '../../../core/analytics/tracker';
 import { ScreenContainer } from '../../../core/components';
+import { NetworkErrorState } from '../../../core/components/states/NetworkErrorState';
 import { useT } from '../../../core/i18n/translations';
 import { useDebounce } from '../../../core/hooks';
 import type { RootStackParamList } from '../../../core/navigation/RootNavigation';
@@ -171,22 +172,15 @@ const SearchScreen = () => {
           ))}
         </View>
       ) : recipesQuery.isError ? (
-        <View style={theme.styles.emptyState}>
-          <AppText variant="title">Search failed</AppText>
-          <AppText
-            variant="bodySm"
-            tone="tertiary"
-            style={theme.styles.emptyText}>
-            {(recipesQuery.error as Error).message}
-          </AppText>
-          <Pressable
-            onPress={() => recipesQuery.refetch()}
-            style={theme.styles.chip}>
-            <AppText variant="caption" tone="accent">
-              Try again
-            </AppText>
-          </Pressable>
-        </View>
+        <NetworkErrorState
+          compact
+          error={recipesQuery.error}
+          title="Search failed"
+          message="We couldn't reach the Kafiya Barista to run that search. Check your connection and try again."
+          onRetry={() => recipesQuery.refetch()}
+          isRetrying={recipesQuery.isRefetching}
+          autoRetrySeconds={0}
+        />
       ) : (
         <FlatList
           data={recipes}

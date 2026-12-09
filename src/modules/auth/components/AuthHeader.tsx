@@ -21,7 +21,7 @@ export function AuthHeader() {
       </View>
 
       <Pressable
-        onPress={toggleMode}
+        onPress={(event) => toggleMode(event)}
         accessibilityRole="button"
         accessibilityLabel="Toggle color theme"
         style={({ pressed }) => [s.modeToggle, pressed && theme.styles.cardPressed]}>

@@ -11,7 +11,11 @@ import {
   SkeletonGroup,
 } from '../../../core/components';
 import { useLocales, useT } from '../../../core/i18n/translations';
-import { localeStore, useLocale, type LocaleOption } from '../../../core/store/localeStore';
+import {
+  localeStore,
+  useLocale,
+  type LocaleOption,
+} from '../../../core/store/localeStore';
 import { popup } from '../../../core/store/popupStore';
 import { makeStyles, useTheme } from '../../../core/theme';
 import { queryClient } from '../../../core/util/queryClient';
@@ -45,7 +49,11 @@ export default function LanguageScreen() {
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            style={({ pressed }) => [s.backBtn, pressed && theme.styles.cardPressed]}>
+            style={({ pressed }) => [
+              s.backBtn,
+              pressed && theme.styles.cardPressed,
+            ]}
+          >
             <ArrowLeft size={18} color={theme.colors.text} strokeWidth={2.2} />
           </Pressable>
           <AppText variant="title">{t.language}</AppText>
@@ -53,7 +61,10 @@ export default function LanguageScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={s.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={s.heroCard}>
           <View style={s.heroIcon}>
             <Globe size={16} color={theme.colors.onPrimary} strokeWidth={2.2} />
@@ -63,10 +74,11 @@ export default function LanguageScreen() {
               Current language
             </AppText>
             <AppText variant="body" style={s.heroName}>
-              {locales.find(loc => loc.code === activeLocale)?.label ?? activeLocale}
+              {locales.find(loc => loc.code === activeLocale)?.label ??
+                activeLocale}
             </AppText>
           </View>
-          <AppText variant="caption" tone="accent">
+          <AppText variant="caption" tone="tertiary">
             {locales.length > 0 ? `${locales.length} available` : 'Syncing…'}
           </AppText>
         </View>
@@ -97,7 +109,8 @@ export default function LanguageScreen() {
                     s.row,
                     isLast && s.rowLast,
                     pressed && theme.styles.cardPressed,
-                  ]}>
+                  ]}
+                >
                   <View style={s.rowText}>
                     <AppText variant="body">{loc.label}</AppText>
                     <AppText variant="caption" tone="tertiary">
@@ -106,7 +119,11 @@ export default function LanguageScreen() {
                   </View>
                   {isSelected ? (
                     <View style={s.checkCircle}>
-                      <Check size={14} color={theme.colors.onPrimary} strokeWidth={2.5} />
+                      <Check
+                        size={14}
+                        color={theme.colors.onPrimary}
+                        strokeWidth={2.5}
+                      />
                     </View>
                   ) : null}
                 </Pressable>

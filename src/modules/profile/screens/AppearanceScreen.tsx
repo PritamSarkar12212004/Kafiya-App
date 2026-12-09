@@ -1,12 +1,29 @@
-import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  Animated,
+  Dimensions,
+  Easing,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  useColorScheme,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ArrowLeft, Check, Monitor, Moon, Sun } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, ScreenContainer } from '../../../core/components';
+import { AppText } from '../../../core/components';
 import { useT } from '../../../core/i18n/translations';
-import { makeStyles, useTheme } from '../../../core/theme';
-import type { ThemeMode } from '../../../core/theme';
+import {
+  darkTheme,
+  lightTheme,
+  useTheme,
+  type Theme,
+  type ThemeMode,
+} from '../../../core/theme';
 
 const OPTIONS: {
   mode: ThemeMode;
@@ -19,68 +36,167 @@ const OPTIONS: {
   { mode: 'system', label: 'System', hint: 'Follow the phone setting', Icon: Monitor },
 ];
 
-/** Sub-screen of Profile → appearance, with all three modes selectable. */
-export default function AppearanceScreen() {
-  const navigation = useNavigation();
-  const { top } = useSafeAreaInsets();
-  const { theme, mode, setMode } = useTheme();
-  const s = useStyles();
-  const t = useT();
+type RevealState = {
+  x: number;
+  y: number;
+  radius: number;
+  targetMode: ThemeMode;
+  targetTheme: Theme;
+  width: number;
+  height: number;
+};
+
+type AppearanceViewProps = {
+  theme: Theme;
+  activeMode: ThemeMode;
+  topInset: number;
+  bottomInset: number;
+  titleText: string;
+  sectionText: string;
+  isOverlay?: boolean;
+  onBack?: () => void;
+  onSelect?: (mode: ThemeMode, event: GestureResponderEvent) => void;
+};
+
+const AppearanceView = React.memo(function AppearanceView({
+  theme,
+  activeMode,
+  topInset,
+  bottomInset,
+  titleText,
+  sectionText,
+  isOverlay = false,
+  onBack,
+  onSelect,
+}: AppearanceViewProps) {
+  const { colors, spacing, radius, size, shadow } = theme;
 
   return (
-    <ScreenContainer edges={['bottom']}>
-      <View style={[s.header, { paddingTop: top }]}>
-        <View style={s.headerRow}>
+    <View style={[styles.page, { backgroundColor: colors.background }]}>
+      <View
+        style={{
+          paddingTop: topInset,
+          backgroundColor: colors.surface,
+          borderBottomWidth: size.hairline,
+          borderBottomColor: colors.border,
+          paddingHorizontal: spacing.lg,
+        }}>
+        <View style={[styles.headerRow, { height: size.header }]}>
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={onBack}
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            style={({ pressed }) => [s.backBtn, pressed && theme.styles.cardPressed]}>
-            <ArrowLeft size={18} color={theme.colors.text} strokeWidth={2.2} />
+            style={({ pressed }) => [
+              styles.backBtn,
+              {
+                width: size.controlSm,
+                height: size.controlSm,
+                borderRadius: radius.pill,
+                backgroundColor: colors.surfaceSunken,
+                borderWidth: size.hairline,
+                borderColor: colors.border,
+              },
+              pressed && theme.styles.cardPressed,
+            ]}>
+            <ArrowLeft size={18} color={colors.text} strokeWidth={2.2} />
           </Pressable>
-          <AppText variant="title">{t.appearance}</AppText>
-          <View style={s.headerSpacer} />
+          <AppText variant="title" style={{ color: colors.text }}>
+            {titleText}
+          </AppText>
+          <View style={{ width: size.controlSm }} />
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
-        <AppText variant="overline" tone="tertiary" style={s.sectionTitle}>
-          {t.themeMode}
+      <ScrollView
+        scrollEnabled={!isOverlay}
+        contentContainerStyle={{
+          paddingHorizontal: spacing.lg,
+          paddingTop: spacing.xl,
+          paddingBottom: spacing['3xl'] + bottomInset,
+        }}
+        showsVerticalScrollIndicator={false}>
+        <AppText
+          variant="overline"
+          style={{
+            color: colors.textTertiary,
+            marginBottom: spacing.sm,
+            paddingHorizontal: spacing.xs,
+          }}>
+          {sectionText}
         </AppText>
 
-        <View style={s.card}>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderRadius: radius.xl,
+              borderWidth: size.hairline,
+              borderColor: colors.border,
+              ...(Platform.OS === 'ios' ? shadow.sm : {}),
+            },
+          ]}>
           {OPTIONS.map(({ mode: value, label, hint, Icon }, idx) => {
-            const active = value === mode;
+            const active = value === activeMode;
             const isLast = idx === OPTIONS.length - 1;
             return (
               <Pressable
                 key={value}
-                onPress={() => setMode(value)}
+                onPress={(event) => onSelect?.(value, event)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
-                  s.row,
-                  isLast && s.rowLast,
+                  styles.row,
+                  {
+                    paddingHorizontal: spacing.lg,
+                    paddingVertical: spacing.md + 2,
+                    gap: spacing.md,
+                    borderBottomWidth: isLast ? 0 : size.hairline,
+                    borderBottomColor: colors.border,
+                  },
                   pressed && theme.styles.cardPressed,
                 ]}>
-                <View style={[s.iconWrap, active && s.iconWrapActive]}>
+                <View
+                  style={[
+                    styles.iconWrap,
+                    {
+                      borderRadius: radius.md,
+                      backgroundColor: active
+                        ? colors.accentSoft
+                        : colors.surfaceSunken,
+                      borderWidth: size.hairline,
+                      borderColor: active ? colors.accent : colors.border,
+                    },
+                  ]}>
                   <Icon
                     size={17}
-                    color={active ? theme.colors.accent : theme.colors.textSecondary}
+                    color={active ? colors.accent : colors.textSecondary}
                     strokeWidth={2}
                   />
                 </View>
-                <View style={s.rowText}>
-                  <AppText variant="body" style={active ? s.rowLabelActive : undefined}>
+                <View style={styles.rowText}>
+                  <AppText
+                    variant="body"
+                    style={{
+                      color: active ? colors.accent : colors.text,
+                      fontWeight: active ? '600' : '400',
+                    }}>
                     {label}
                   </AppText>
-                  <AppText variant="caption" tone="tertiary">
+                  <AppText variant="caption" style={{ color: colors.textTertiary }}>
                     {hint}
                   </AppText>
                 </View>
                 {active ? (
-                  <View style={s.checkCircle}>
-                    <Check size={14} color={theme.colors.onPrimary} strokeWidth={2.5} />
+                  <View
+                    style={[
+                      styles.checkCircle,
+                      {
+                        borderRadius: radius.pill,
+                        backgroundColor: colors.accent,
+                      },
+                    ]}>
+                    <Check size={14} color={colors.onPrimary} strokeWidth={2.5} />
                   </View>
                 ) : null}
               </Pressable>
@@ -88,97 +204,251 @@ export default function AppearanceScreen() {
           })}
         </View>
 
-        <AppText variant="caption" tone="tertiary" style={s.footnote}>
+        <AppText
+          variant="caption"
+          style={{
+            color: colors.textTertiary,
+            marginTop: spacing.md,
+            paddingHorizontal: spacing.xs,
+            lineHeight: 18,
+          }}>
           Your choice is saved on this device and applies to every screen.
         </AppText>
       </ScrollView>
-    </ScreenContainer>
+    </View>
+  );
+});
+
+/**
+ * Sub-screen of Profile → Appearance with a 60fps GPU-accelerated Telegram-style
+ * circular clip-mask reveal (scale + inverse-scale on native driver, exact container
+ * coordinates, and 2-frame handoff to eliminate any flicker).
+ */
+export default function AppearanceScreen() {
+  const navigation = useNavigation<any>();
+  const { top, bottom } = useSafeAreaInsets();
+  const systemScheme = useColorScheme();
+  const { theme, mode, resolvedMode, setMode } = useTheme();
+  const t = useT();
+
+  const rootRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [reveal, setReveal] = useState<RevealState | null>(null);
+  const progress = useRef(new Animated.Value(0.04)).current;
+  const invProgress = useMemo(() => Animated.divide(1, progress), [progress]);
+  const isAnimatingRef = useRef(false);
+
+  const startReveal = useCallback(
+    (
+      nextMode: ThemeMode,
+      targetTheme: Theme,
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+    ) => {
+      const radius = Math.ceil(
+        Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 28,
+      );
+
+      isAnimatingRef.current = true;
+      progress.stopAnimation();
+      progress.setValue(0.04);
+
+      setReveal({
+        x,
+        y,
+        radius,
+        targetMode: nextMode,
+        targetTheme,
+        width,
+        height,
+      });
+
+      StatusBar.setBarStyle(targetTheme.statusBarStyle, true);
+      if (Platform.OS === 'android') {
+        navigation.setOptions({
+          navigationBarColor: targetTheme.colors.background,
+        });
+      }
+
+      // Wait one frame for the overlay layer to mount before running the 60fps sweep.
+      requestAnimationFrame(() => {
+        Animated.timing(progress, {
+          toValue: 1,
+          duration: 620,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }).start(() => {
+          setMode(nextMode, { silent: true });
+          // Keep overlay mounted for 2 frames while base layer paints new theme (zero flash).
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              setReveal(null);
+              isAnimatingRef.current = false;
+            });
+          });
+        });
+      });
+    },
+    [navigation, progress, setMode],
+  );
+
+  const handleSelectMode = useCallback(
+    (nextMode: ThemeMode, event: GestureResponderEvent) => {
+      if (isAnimatingRef.current) return;
+
+      const nextResolved =
+        nextMode === 'system'
+          ? systemScheme === 'dark'
+            ? 'dark'
+            : 'light'
+          : nextMode;
+
+      if (nextResolved === resolvedMode) {
+        setMode(nextMode, { silent: true });
+        return;
+      }
+
+      const targetTheme = nextResolved === 'dark' ? darkTheme : lightTheme;
+      const tapX = event.nativeEvent.pageX;
+      const tapY = event.nativeEvent.pageY;
+
+      if (rootRef.current?.measureInWindow) {
+        rootRef.current.measureInWindow((rx: number, ry: number, rw: number, rh: number) => {
+          const fallback = Dimensions.get('window');
+          const width = rw > 0 ? rw : fallback.width;
+          const height = rh > 0 ? rh : fallback.height;
+          const localX = typeof tapX === 'number' ? tapX - rx : width * 0.5;
+          const localY = typeof tapY === 'number' ? tapY - ry : height * 0.35;
+          startReveal(nextMode, targetTheme, localX, localY, width, height);
+        });
+      } else {
+        const { width, height } = Dimensions.get('window');
+        startReveal(
+          nextMode,
+          targetTheme,
+          tapX ?? width * 0.5,
+          tapY ?? height * 0.35,
+          width,
+          height,
+        );
+      }
+    },
+    [resolvedMode, setMode, startReveal, systemScheme],
+  );
+
+  return (
+    <View
+      ref={rootRef}
+      collapsable={false}
+      style={[styles.root, { backgroundColor: theme.colors.background }]}>
+      <AppearanceView
+        theme={theme}
+        activeMode={mode}
+        topInset={top}
+        bottomInset={bottom}
+        titleText={t.appearance}
+        sectionText={t.themeMode}
+        onBack={() => navigation.goBack()}
+        onSelect={handleSelectMode}
+      />
+
+      {/* 60fps GPU Circular Clip-Mask Layer: Real components in the NEW theme */}
+      {reveal ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Animated.View
+            style={[
+              styles.maskCircle,
+              {
+                width: reveal.radius * 2,
+                height: reveal.radius * 2,
+                borderRadius: reveal.radius,
+                left: reveal.x - reveal.radius,
+                top: reveal.y - reveal.radius,
+                transform: [{ scale: progress }],
+              },
+            ]}>
+            <Animated.View
+              style={[
+                styles.counterScaleBox,
+                {
+                  width: reveal.radius * 2,
+                  height: reveal.radius * 2,
+                  transform: [{ scale: invProgress }],
+                },
+              ]}>
+              <View
+                style={{
+                  position: 'absolute',
+                  left: reveal.radius - reveal.x,
+                  top: reveal.radius - reveal.y,
+                  width: reveal.width,
+                  height: reveal.height,
+                }}>
+                <AppearanceView
+                  theme={reveal.targetTheme}
+                  activeMode={reveal.targetMode}
+                  topInset={top}
+                  bottomInset={bottom}
+                  titleText={t.appearance}
+                  sectionText={t.themeMode}
+                  isOverlay
+                />
+              </View>
+            </Animated.View>
+          </Animated.View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
-const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
-  header: {
-    backgroundColor: colors.surface,
-    borderBottomWidth: size.hairline,
-    borderBottomColor: colors.border,
-    paddingHorizontal: spacing.lg,
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  page: {
+    flex: 1,
   },
   headerRow: {
-    height: size.header,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   backBtn: {
-    width: size.controlSm,
-    height: size.controlSm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: size.hairline,
-    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerSpacer: {
-    width: size.controlSm,
-  },
-  scrollContent: {
-    padding: spacing.lg,
-    gap: spacing.sm,
-    paddingBottom: spacing['4xl'],
-  },
-  sectionTitle: {
-    paddingHorizontal: spacing.xs,
-  },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: size.hairline,
-    borderColor: colors.border,
     overflow: 'hidden',
-    ...shadow.xs,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: size.hairline,
-    borderBottomColor: colors.border,
-  },
-  rowLast: {
-    borderBottomWidth: 0,
   },
   iconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceSunken,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconWrapActive: {
-    backgroundColor: colors.accentSoft,
-  },
   rowText: {
     flex: 1,
-    gap: 1,
-  },
-  rowLabelActive: {
-    fontWeight: '700',
+    gap: 2,
   },
   checkCircle: {
     width: 24,
     height: 24,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  footnote: {
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.xs,
-    lineHeight: 17,
+  maskCircle: {
+    position: 'absolute',
+    overflow: 'hidden',
   },
-}));
+  counterScaleBox: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+  },
+});

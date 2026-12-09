@@ -53,16 +53,9 @@ export const WorldFamousCard = memo(function WorldFamousCard({
     extrapolate: 'clamp',
   });
 
-  const opacity = scrollX.interpolate({
-    inputRange,
-    outputRange: [0.86, 1, 0.86],
-    extrapolate: 'clamp',
-  });
-
   return (
     <Animated.View
       style={{
-        opacity,
         transform: [{ scale }, { translateY }],
       }}>
       <Pressable

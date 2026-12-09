@@ -13,6 +13,7 @@ import { ArrowLeft, Search, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { trackEvent } from '../../../core/analytics/tracker';
 import { ScreenContainer } from '../../../core/components';
+import { NetworkErrorState } from '../../../core/components/states/NetworkErrorState';
 import { useDebounce } from '../../../core/hooks';
 import { AppText, useTheme } from '../../../core/theme';
 import { useCategoryDetail, useInfiniteRecipes } from '../../catalog/hooks';
@@ -150,26 +151,15 @@ const CategoryRecipesScreen = () => {
           </View>
 
           {recipesQuery.isError ? (
-            <View style={theme.styles.emptyState}>
-              <AppText variant="title">Couldn&apos;t load recipes</AppText>
-              <AppText
-                variant="bodySm"
-                tone="tertiary"
-                style={theme.styles.emptyText}>
-                {(recipesQuery.error as Error).message}
-              </AppText>
-              <Pressable
-                onPress={handleRefresh}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  theme.styles.chip,
-                  pressed && theme.styles.cardPressed,
-                ]}>
-                <AppText variant="caption" tone="accent">
-                  Try again
-                </AppText>
-              </Pressable>
-            </View>
+            <NetworkErrorState
+              compact
+              error={recipesQuery.error}
+              title="Couldn't load recipes"
+              message="The kitchen didn't answer for this collection. Your connection looks fine? Try once more."
+              onRetry={handleRefresh}
+              isRetrying={recipesQuery.isRefetching}
+              autoRetrySeconds={0}
+            />
           ) : (
             <FlatList
               data={recipes}

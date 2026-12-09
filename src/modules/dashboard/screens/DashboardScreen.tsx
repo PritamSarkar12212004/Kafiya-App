@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Search } from 'lucide-react-native';
 import { MainHeader, ScreenContainer } from '../../../core/components';
+import { NetworkErrorState } from '../../../core/components/states/NetworkErrorState';
 import { useT } from '../../../core/i18n/translations';
 import { RECIPE_PAGE_SIZE } from '../../../core/constants/api.constants';
 import type { RootStackParamList } from '../../../core/navigation/RootNavigation';
@@ -182,7 +183,6 @@ const DashboardScreen = () => {
             snapToAlignment="start"
             decelerationRate="fast"
             scrollEventThrottle={16}
-            removeClippedSubviews={Platform.OS === 'android'}
             initialNumToRender={4}
             maxToRenderPerBatch={4}
             windowSize={5}
@@ -236,26 +236,12 @@ const DashboardScreen = () => {
       {isFirstLoad ? (
         <DashboardSkeleton />
       ) : error ? (
-        <View style={theme.styles.emptyState}>
-          <AppText variant="title">Couldn&apos;t reach the bar</AppText>
-          <AppText
-            variant="bodySm"
-            tone="tertiary"
-            style={theme.styles.emptyText}>
-            {error.message}
-          </AppText>
-          <Pressable
-            onPress={handleRefresh}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              theme.styles.chip,
-              pressed && theme.styles.cardPressed,
-            ]}>
-            <AppText variant="caption" tone="accent">
-              Try again
-            </AppText>
-          </Pressable>
-        </View>
+        <NetworkErrorState
+          error={error}
+          onRetry={handleRefresh}
+          isRetrying={isRefreshing}
+          autoRetrySeconds={0}
+        />
       ) : (
         <FlatList
           data={categories}

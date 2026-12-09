@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { makeStyles } from '../../../core/theme';
 
 export const FAMOUS_CARD_WIDTH = 248;
@@ -65,7 +66,7 @@ export const useDashboardStyles = makeStyles(
       overflow: 'hidden',
       borderWidth: size.hairline,
       borderColor: 'rgba(216, 175, 102, 0.24)',
-      ...shadow.md,
+      ...(Platform.OS === 'ios' ? shadow.md : {}),
     },
     famousTopRow: {
       flexDirection: 'row',
