@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   TextInput,
@@ -32,6 +33,8 @@ const QUICK_SUGGESTIONS = [
   'AeroPress',
   'V60',
 ];
+
+const keyExtractor = (item: WorldFamousCoffee) => item.id;
 
 const SearchScreen = () => {
   const navigation =
@@ -69,6 +72,13 @@ const SearchScreen = () => {
       navigation.navigate('RecipeDetail', { recipeId: item.id });
     },
     [navigation],
+  );
+
+  const renderRecipeItem = useCallback(
+    ({ item }: { item: WorldFamousCoffee }) => (
+      <RecipeListCard item={item} onPress={handleRecipePress} />
+    ),
+    [handleRecipePress],
   );
 
   const handleEndReached = useCallback(() => {
@@ -180,10 +190,11 @@ const SearchScreen = () => {
       ) : (
         <FlatList
           data={recipes}
-          keyExtractor={(item) => item.id}
+          keyExtractor={keyExtractor}
           contentContainerStyle={s.listContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          removeClippedSubviews={Platform.OS === 'android'}
           initialNumToRender={10}
           maxToRenderPerBatch={10}
           windowSize={7}
@@ -201,9 +212,7 @@ const SearchScreen = () => {
               colors={[theme.colors.accent]}
             />
           }
-          renderItem={({ item }) => (
-            <RecipeListCard item={item} onPress={handleRecipePress} />
-          )}
+          renderItem={renderRecipeItem}
           ListEmptyComponent={
             <View style={theme.styles.emptyState}>
               <Coffee

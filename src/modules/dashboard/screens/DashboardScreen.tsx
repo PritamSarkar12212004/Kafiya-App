@@ -1,10 +1,10 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -32,6 +32,9 @@ import { DashboardSkeleton } from '../skeletons/DashboardSkeleton';
 import { FAMOUS_CARD_WIDTH, useDashboardStyles } from '../styles/dashboard.styles';
 
 type DashboardNavigation = NativeStackNavigationProp<RootStackParamList>;
+
+const recipeKeyExtractor = (item: WorldFamousCoffee) => item.id;
+const categoryKeyExtractor = (item: CoffeeCategoryItem) => item.id;
 
 const DashboardScreen = () => {
   const navigation = useNavigation<DashboardNavigation>();
@@ -80,6 +83,152 @@ const DashboardScreen = () => {
     [navigation],
   );
 
+  const renderFamousItem = useCallback(
+    ({ item, index }: { item: WorldFamousCoffee; index: number }) => (
+      <WorldFamousCard
+        item={item}
+        index={index}
+        scrollX={scrollX}
+        snapInterval={snapInterval}
+        onPress={handleFamousPress}
+      />
+    ),
+    [handleFamousPress, scrollX, snapInterval],
+  );
+
+  const categoryItemStyle = useMemo(
+    () => ({
+      paddingHorizontal: theme.spacing.lg,
+      marginBottom: theme.spacing.md,
+    }),
+    [theme.spacing.lg, theme.spacing.md],
+  );
+
+  const renderCategoryItem = useCallback(
+    ({ item }: { item: CoffeeCategoryItem }) => (
+      <View style={categoryItemStyle}>
+        <CategoryListCard item={item} onPress={handleCategoryPress} />
+      </View>
+    ),
+    [categoryItemStyle, handleCategoryPress],
+  );
+
+  const listHeader = useMemo(
+    () => (
+      <>
+        {/* Minimal Intro Row */}
+        <View style={s.introWrap}>
+          <View style={s.introRow}>
+            <View>
+              <AppText variant="overline" tone="gold">
+                {t.morningPour}
+              </AppText>
+              <AppText variant="h1" style={s.introTitle}>
+                {t.dialInCup}
+              </AppText>
+            </View>
+
+            <Pressable
+              onPress={() => navigation.navigate('Search')}
+              accessibilityRole="button"
+              accessibilityLabel="Search recipes"
+              style={({ pressed }) => [
+                s.searchIconBtn,
+                pressed && theme.styles.cardPressed,
+              ]}>
+              <Search size={18} color={theme.colors.text} strokeWidth={2} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Daily Caffeine Tracker */}
+        <CaffeineTrackerCard />
+
+        {/* What's in Your Kitchen? Gear Matcher */}
+        <KitchenGearBar selected={gearFilter} onSelect={handleGearChange} />
+
+        {/* Section 1: Signature Roasts Carousel */}
+        <View style={s.sectionHeader}>
+          <View>
+            <AppText variant="overline" tone="tertiary">
+              SIGNATURE ROASTS
+            </AppText>
+            <AppText variant="h2">
+              {gearFilter === 'all' ? 'Iconic Picks' : 'Ready to Brew'}
+            </AppText>
+          </View>
+          <View style={s.sectionCount}>
+            <AppText variant="caption" tone="secondary">
+              {recipesQuery.data?.meta.total ?? recipes.length} recipes
+            </AppText>
+          </View>
+        </View>
+
+        {recipes.length === 0 ? (
+          <View style={theme.styles.emptyState}>
+            <AppText variant="bodySm" tone="tertiary">
+              No recipes match this gear yet.
+            </AppText>
+          </View>
+        ) : (
+          <Animated.FlatList
+            ref={carouselRef}
+            data={recipes}
+            keyExtractor={recipeKeyExtractor}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.carouselContent}
+            snapToInterval={snapInterval}
+            snapToAlignment="start"
+            decelerationRate="fast"
+            scrollEventThrottle={16}
+            removeClippedSubviews={Platform.OS === 'android'}
+            initialNumToRender={4}
+            maxToRenderPerBatch={4}
+            windowSize={5}
+            onScroll={Animated.event(
+              [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+              { useNativeDriver: true },
+            )}
+            renderItem={renderFamousItem}
+          />
+        )}
+
+        {/* Section 2: Brew Collections */}
+        <View style={s.sectionHeader}>
+          <View>
+            <AppText variant="overline" tone="tertiary">
+              BY MOOD &amp; CRAFT
+            </AppText>
+            <AppText variant="h2">Brew Collections</AppText>
+          </View>
+          <View style={s.sectionCount}>
+            <AppText variant="caption" tone="secondary">
+              {categories.length} styles
+            </AppText>
+          </View>
+        </View>
+      </>
+    ),
+    [
+      categories.length,
+      gearFilter,
+      handleGearChange,
+      navigation,
+      recipes,
+      recipesQuery.data?.meta.total,
+      renderFamousItem,
+      s,
+      scrollX,
+      snapInterval,
+      t.dialInCup,
+      t.morningPour,
+      theme.colors.text,
+      theme.styles.cardPressed,
+      theme.styles.emptyState,
+    ],
+  );
+
   return (
     <ScreenContainer edges={['bottom']}>
       <MainHeader />
@@ -108,9 +257,17 @@ const DashboardScreen = () => {
           </Pressable>
         </View>
       ) : (
-        <ScrollView
+        <FlatList
+          data={categories}
+          keyExtractor={categoryKeyExtractor}
+          renderItem={renderCategoryItem}
+          ListHeaderComponent={listHeader}
           contentContainerStyle={s.scrollContent}
           showsVerticalScrollIndicator={false}
+          removeClippedSubviews={Platform.OS === 'android'}
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={5}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
@@ -118,114 +275,8 @@ const DashboardScreen = () => {
               tintColor={theme.colors.accent}
               colors={[theme.colors.accent]}
             />
-          }>
-          {/* Minimal Intro Row */}
-          <View style={s.introWrap}>
-            <View style={s.introRow}>
-              <View>
-                <AppText variant="overline" tone="gold">
-                  {t.morningPour}
-                </AppText>
-                <AppText variant="h1" style={s.introTitle}>
-                  {t.dialInCup}
-                </AppText>
-              </View>
-
-              <Pressable
-                onPress={() => navigation.navigate('Search')}
-                accessibilityRole="button"
-                accessibilityLabel="Search recipes"
-                style={({ pressed }) => [
-                  s.searchIconBtn,
-                  pressed && theme.styles.cardPressed,
-                ]}>
-                <Search size={18} color={theme.colors.text} strokeWidth={2} />
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Daily Caffeine Tracker */}
-          <CaffeineTrackerCard />
-
-          {/* What's in Your Kitchen? Gear Matcher */}
-          <KitchenGearBar selected={gearFilter} onSelect={handleGearChange} />
-
-          {/* Section 1: Signature Roasts Carousel */}
-          <View style={s.sectionHeader}>
-            <View>
-              <AppText variant="overline" tone="tertiary">
-                SIGNATURE ROASTS
-              </AppText>
-              <AppText variant="h2">
-                {gearFilter === 'all' ? 'Iconic Picks' : 'Ready to Brew'}
-              </AppText>
-            </View>
-            <View style={s.sectionCount}>
-              <AppText variant="caption" tone="secondary">
-                {recipesQuery.data?.meta.total ?? recipes.length} recipes
-              </AppText>
-            </View>
-          </View>
-
-          {recipes.length === 0 ? (
-            <View style={theme.styles.emptyState}>
-              <AppText variant="bodySm" tone="tertiary">
-                No recipes match this gear yet.
-              </AppText>
-            </View>
-          ) : (
-            <Animated.FlatList
-              ref={carouselRef}
-              data={recipes}
-              keyExtractor={item => item.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={s.carouselContent}
-              snapToInterval={snapInterval}
-              snapToAlignment="start"
-              decelerationRate="fast"
-              scrollEventThrottle={16}
-              onScroll={Animated.event(
-                [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-                { useNativeDriver: true },
-              )}
-              renderItem={({ item, index }) => (
-                <WorldFamousCard
-                  item={item}
-                  index={index}
-                  scrollX={scrollX}
-                  snapInterval={snapInterval}
-                  onPress={handleFamousPress}
-                />
-              )}
-            />
-          )}
-
-          {/* Section 2: Brew Collections */}
-          <View style={s.sectionHeader}>
-            <View>
-              <AppText variant="overline" tone="tertiary">
-                BY MOOD &amp; CRAFT
-              </AppText>
-              <AppText variant="h2">Brew Collections</AppText>
-            </View>
-            <View style={s.sectionCount}>
-              <AppText variant="caption" tone="secondary">
-                {categories.length} styles
-              </AppText>
-            </View>
-          </View>
-
-          <View style={s.categoryList}>
-            {categories.map(category => (
-              <CategoryListCard
-                key={category.id}
-                item={category}
-                onPress={handleCategoryPress}
-              />
-            ))}
-          </View>
-        </ScrollView>
+          }
+        />
       )}
     </ScreenContainer>
   );

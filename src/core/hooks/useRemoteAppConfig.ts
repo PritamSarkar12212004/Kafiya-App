@@ -7,11 +7,8 @@ export interface RemoteAppConfig {
   minSupportedVersion: string;
   latestVersion: string;
   playStoreUrl: string;
-  /** Reviewers get a demo account hint on the auth screen. */
+  /** Shows the one-tap reviewer card on the auth screen. */
   demoReviewerEnabled?: boolean;
-  /** Present only while reviewer access is enabled. */
-  demoReviewerPhone?: string;
-  demoReviewerOtp?: string;
   updatedAt?: string;
 }
 

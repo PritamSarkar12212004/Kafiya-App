@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   TextInput,
@@ -23,6 +24,8 @@ import { useCollectionStyles } from '../styles/collection.styles';
 type CollectionRouteParams = {
   categoryId?: string;
 };
+
+const keyExtractor = (item: WorldFamousCoffee) => item.id;
 
 const CategoryRecipesScreen = () => {
   const navigation = useNavigation<any>();
@@ -64,6 +67,13 @@ const CategoryRecipesScreen = () => {
       navigation.navigate('RecipeDetail', { recipeId: item.id });
     },
     [navigation],
+  );
+
+  const renderRecipeItem = useCallback(
+    ({ item }: { item: WorldFamousCoffee }) => (
+      <RecipeListCard item={item} onPress={handleRecipePress} />
+    ),
+    [handleRecipePress],
   );
 
   const handleEndReached = useCallback(() => {
@@ -163,9 +173,10 @@ const CategoryRecipesScreen = () => {
           ) : (
             <FlatList
               data={recipes}
-              keyExtractor={item => item.id}
+              keyExtractor={keyExtractor}
               contentContainerStyle={s.listContent}
               showsVerticalScrollIndicator={false}
+              removeClippedSubviews={Platform.OS === 'android'}
               initialNumToRender={8}
               maxToRenderPerBatch={8}
               windowSize={7}
@@ -179,9 +190,7 @@ const CategoryRecipesScreen = () => {
                   colors={[theme.colors.accent]}
                 />
               }
-              renderItem={({ item }) => (
-                <RecipeListCard item={item} onPress={handleRecipePress} />
-              )}
+              renderItem={renderRecipeItem}
               ListEmptyComponent={
                 <View style={theme.styles.emptyState}>
                   <AppText variant="bodySm" tone="tertiary">

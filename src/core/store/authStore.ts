@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Keychain from 'react-native-keychain';
 
-const AUTH_STORAGE_KEY = '@kafiya/auth_session';
+const LEGACY_AUTH_STORAGE_KEY = '@kafiya/auth_session';
+const KEYCHAIN_SERVICE = 'com.suyukt.kafiya.auth';
+const KEYCHAIN_USER = 'kafiya_session';
 
 export type AuthUser = {
   id: string;
@@ -22,6 +25,12 @@ export type AuthSessionState = {
   isHydrated: boolean;
 };
 
+type PersistedSession = {
+  user?: AuthUser;
+  accessToken?: string;
+  refreshToken?: string;
+};
+
 let state: AuthSessionState = {
   user: null,
   accessToken: null,
@@ -36,6 +45,60 @@ function emit() {
   listeners.forEach((listener) => listener());
 }
 
+async function saveSecureSession(payload: {
+  user: AuthUser;
+  accessToken: string;
+  refreshToken: string;
+}): Promise<void> {
+  const serialized = JSON.stringify(payload);
+  try {
+    await Keychain.setGenericPassword(KEYCHAIN_USER, serialized, {
+      service: KEYCHAIN_SERVICE,
+      accessible: Keychain.ACCESSIBLE.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+    });
+    // Ensure no legacy plaintext copy remains.
+    await AsyncStorage.removeItem(LEGACY_AUTH_STORAGE_KEY).catch(() => {});
+  } catch {
+    // Fallback for test/non-native environments where Keychain is unavailable.
+    await AsyncStorage.setItem(LEGACY_AUTH_STORAGE_KEY, serialized).catch(
+      () => {},
+    );
+  }
+}
+
+async function loadSecureSession(): Promise<PersistedSession | null> {
+  try {
+    const creds = await Keychain.getGenericPassword({
+      service: KEYCHAIN_SERVICE,
+    });
+    if (creds && creds.password) {
+      return JSON.parse(creds.password) as PersistedSession;
+    }
+  } catch {
+    // Fall through to legacy migration check.
+  }
+
+  // One-time migration from legacy plaintext AsyncStorage into Keychain.
+  try {
+    const legacyRaw = await AsyncStorage.getItem(LEGACY_AUTH_STORAGE_KEY);
+    if (legacyRaw) {
+      const parsed = JSON.parse(legacyRaw) as PersistedSession;
+      if (parsed.user && parsed.accessToken && parsed.refreshToken) {
+        await saveSecureSession({
+          user: parsed.user,
+          accessToken: parsed.accessToken,
+          refreshToken: parsed.refreshToken,
+        });
+      }
+      return parsed;
+    }
+  } catch {
+    // Corrupt storage should not crash startup.
+  }
+
+  return null;
+}
+
 export const authStore = {
   getSnapshot: () => state,
   subscribe: (listener: () => void) => {
@@ -45,28 +108,17 @@ export const authStore = {
 
   async hydrate() {
     if (state.isHydrated) return;
-    try {
-      const raw = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          user?: AuthUser;
-          accessToken?: string;
-          refreshToken?: string;
-        };
-        if (parsed.user && parsed.accessToken && parsed.refreshToken) {
-          state = {
-            user: parsed.user,
-            accessToken: parsed.accessToken,
-            refreshToken: parsed.refreshToken,
-            isAuthenticated: true,
-            isHydrated: true,
-          };
-          emit();
-          return;
-        }
-      }
-    } catch {
-      // Corrupt storage should not crash startup.
+    const parsed = await loadSecureSession();
+    if (parsed?.user && parsed.accessToken && parsed.refreshToken) {
+      state = {
+        user: parsed.user,
+        accessToken: parsed.accessToken,
+        refreshToken: parsed.refreshToken,
+        isAuthenticated: true,
+        isHydrated: true,
+      };
+      emit();
+      return;
     }
     state = { ...state, isHydrated: true };
     emit();
@@ -85,9 +137,7 @@ export const authStore = {
       isHydrated: true,
     };
     emit();
-    AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(payload)).catch(
-      () => {},
-    );
+    void saveSecureSession(payload);
   },
 
   clearSession: () => {
@@ -99,7 +149,10 @@ export const authStore = {
       isHydrated: true,
     };
     emit();
-    AsyncStorage.removeItem(AUTH_STORAGE_KEY).catch(() => {});
+    Keychain.resetGenericPassword({ service: KEYCHAIN_SERVICE }).catch(
+      () => {},
+    );
+    AsyncStorage.removeItem(LEGACY_AUTH_STORAGE_KEY).catch(() => {});
   },
 };
 

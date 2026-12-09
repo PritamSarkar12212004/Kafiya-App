@@ -21,8 +21,9 @@ type CatalogUpdatedPayload = {
   at?: string;
 };
 
-/** How often the config is re-checked while the live socket is down. */
-const CONFIG_POLL_MS = 15_000;
+/** Config re-check cadence while the live socket is down (exponential backoff). */
+const CONFIG_POLL_BASE_MS = 15_000;
+const CONFIG_POLL_MAX_MS = 120_000;
 
 function isCatalogScope(scope: CatalogUpdatedPayload['scope'], target: string): boolean {
   return scope === target || scope === 'catalog' || scope === 'all' || !scope;
@@ -151,10 +152,16 @@ export function useRealtimeSync() {
   useEffect(() => {
     if (connected) return undefined;
 
-    const id = setInterval(() => {
-      queryClient.invalidateQueries({ queryKey: APP_CONFIG_QUERY_KEY });
-    }, CONFIG_POLL_MS);
+    let delay = CONFIG_POLL_BASE_MS;
+    let timer: ReturnType<typeof setTimeout>;
 
-    return () => clearInterval(id);
+    const tick = () => {
+      queryClient.invalidateQueries({ queryKey: APP_CONFIG_QUERY_KEY });
+      delay = Math.min(delay * 2, CONFIG_POLL_MAX_MS);
+      timer = setTimeout(tick, delay);
+    };
+
+    timer = setTimeout(tick, delay);
+    return () => clearTimeout(timer);
   }, [connected, queryClient]);
 }

@@ -11,7 +11,7 @@ import ScreenContainer from '../../../core/components/ScreenContainer';
 import { useRemoteAppConfig } from '../../../core/hooks/useRemoteAppConfig';
 import { authStore } from '../../../core/store/authStore';
 import { popup } from '../../../core/store/popupStore';
-import { AppText, useTheme } from '../../../core/theme';
+import { AppText } from '../../../core/theme';
 import { AuthHeader } from '../components/AuthHeader';
 import { GoogleAuthButton } from '../components/GoogleAuthButton';
 import { OtpInputField } from '../components/OtpInputField';
@@ -26,7 +26,6 @@ type AuthStep = 'phone' | 'otp';
 
 const AuthScreen = () => {
   const s = useAuthStyles();
-  const { theme } = useTheme();
   const [step, setStep] = useState<AuthStep>('phone');
 
   const form = useAuthForm({
@@ -36,31 +35,10 @@ const AuthScreen = () => {
   const { startOtpSession, resetOtp } = otp;
   const { signIn, status } = useGoogleOneTapSignIn();
   const [verifyingGoogle, setVerifyingGoogle] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const { data: appConfig } = useRemoteAppConfig();
-  const demoPhone = appConfig?.demoReviewerEnabled
-    ? appConfig.demoReviewerPhone?.trim() ?? ''
-    : '';
-  const demoOtp = appConfig?.demoReviewerEnabled
-    ? appConfig.demoReviewerOtp?.trim() ?? ''
-    : '';
-  const demoEnabled = Boolean(demoPhone && demoOtp);
-
-  // Demo mode: the admin-set phone and code are already in the inputs and both
-  // are read-only, so the reviewer only taps the normal buttons.
-  const { onPhoneChange } = form;
-  const { onOtpChange } = otp;
-
-  useEffect(() => {
-    if (demoEnabled && form.phone !== demoPhone) {
-      onPhoneChange(demoPhone);
-    }
-  }, [demoEnabled, demoPhone, form.phone, onPhoneChange]);
-
-  useEffect(() => {
-    if (demoEnabled && otp.otp !== demoOtp) {
-      onOtpChange(demoOtp);
-    }
-  }, [demoEnabled, demoOtp, otp.otp, onOtpChange]);
+  // Reviewer credentials stay server-side; the app only asks for a session.
+  const demoEnabled = Boolean(appConfig?.demoReviewerEnabled);
 
   useEffect(() => {
     if (step === 'otp') {
@@ -128,6 +106,25 @@ const AuthScreen = () => {
     }
   }, [signIn]);
 
+  const handleDemoLogin = useCallback(async () => {
+    setDemoLoading(true);
+    try {
+      const res = await authApi.demoLogin();
+      authStore.setSession({
+        user: res.data.user,
+        accessToken: res.data.accessToken,
+        refreshToken: res.data.refreshToken,
+      });
+    } catch (e) {
+      popup.error(
+        'Reviewer Sign-In Failed',
+        e instanceof Error ? e.message : 'Unable to start a reviewer session.',
+      );
+    } finally {
+      setDemoLoading(false);
+    }
+  }, []);
+
   return (
     <ScreenContainer edges={['top', 'bottom']}>
       <KeyboardAvoidingView
@@ -148,7 +145,11 @@ const AuthScreen = () => {
               {demoEnabled ? (
                 <View style={s.demoPill}>
                   <View style={s.demoDot} />
-                  <AppText variant="overline" tone="gold" style={s.demoPillText}>
+                  <AppText
+                    variant="overline"
+                    tone="gold"
+                    style={s.demoPillText}
+                  >
                     DEMO MODE
                   </AppText>
                 </View>
@@ -169,13 +170,12 @@ const AuthScreen = () => {
                 </AppText>
                 <PhoneInputField
                   value={form.phone}
-                  isFocused={demoEnabled ? false : form.isFocused}
+                  isFocused={form.isFocused}
                   error={form.error}
                   onChangeText={form.onPhoneChange}
                   onFocus={form.onFocus}
                   onBlur={form.onBlur}
                   onSubmitEditing={form.onPhoneSubmit}
-                  readOnly={demoEnabled}
                 />
                 <AppButton
                   title="Continue with Phone"
@@ -197,6 +197,16 @@ const AuthScreen = () => {
                   loading={status === 'loading' || verifyingGoogle}
                 />
 
+                {demoEnabled ? (
+                  <AppButton
+                    title="Continue as reviewer"
+                    variant="secondary"
+                    size="lg"
+                    loading={demoLoading}
+                    onPress={handleDemoLogin}
+                    style={s.primaryBtn}
+                  />
+                ) : null}
               </View>
             ) : (
               <View style={s.formSection}>
@@ -209,9 +219,7 @@ const AuthScreen = () => {
                   disabled={otp.isVerifying}
                   onChangeText={otp.onOtpChange}
                   onSubmitEditing={otp.onVerifyOtp}
-                  readOnly={demoEnabled}
                 />
-                {!demoEnabled ? (
                 <View style={s.otpMetaRow}>
                   <Pressable
                     onPress={handleChangePhone}
@@ -235,7 +243,6 @@ const AuthScreen = () => {
                     </AppText>
                   </Pressable>
                 </View>
-                ) : null}
                 <AppButton
                   title="Verify & Continue"
                   onPress={otp.onVerifyOtp}
@@ -244,7 +251,6 @@ const AuthScreen = () => {
                   loading={otp.isVerifying}
                   disabled={!otp.isOtpValid}
                 />
-
               </View>
             )}
           </View>

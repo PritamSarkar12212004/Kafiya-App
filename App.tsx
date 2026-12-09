@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Orientation from 'react-native-orientation-locker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import codePush from '@revopush/react-native-code-push';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -11,12 +12,17 @@ import {
 import { CodePushUpdater } from './src/core/components/CodePushUpdater';
 import { IosPopupHost } from './src/core/components/IosPopupHost';
 import { MaintenanceOverlay } from './src/core/components/MaintenanceOverlay';
+import { VersionGateOverlay } from './src/core/components/VersionGateOverlay';
 import { useRealtimeSync } from './src/core/hooks/useRealtimeSync';
 import RootNavigation from './src/core/navigation/RootNavigation';
 import { authStore } from './src/core/store/authStore';
 import { localeStore } from './src/core/store/localeStore';
 import { ThemeProvider, ThemedStatusBar, useTheme } from './src/core/theme';
-import { queryClient } from './src/core/util/queryClient';
+import {
+  hydrateQueryCache,
+  queryClient,
+  subscribeQueryCachePersistence,
+} from './src/core/util/queryClient';
 import { AppErrorBoundary } from './src/core/wrapper/errors';
 
 const AppContent = () => {
@@ -32,6 +38,7 @@ const AppContent = () => {
       <IosPopupHost />
       <CodePushUpdater />
       <MaintenanceOverlay />
+      <VersionGateOverlay />
     </View>
   );
 };
@@ -40,6 +47,9 @@ const App = () => {
   useEffect(() => {
     authStore.hydrate();
     localeStore.hydrate();
+    void hydrateQueryCache();
+    Orientation.lockToPortrait();
+    return subscribeQueryCachePersistence();
   }, []);
 
   return (

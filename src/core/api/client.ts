@@ -126,7 +126,7 @@ apiClient.interceptors.response.use(
         try {
           const refreshRes = await axios.post<{
             data: { user: any; accessToken: string; refreshToken: string };
-          }>(`${getApiBaseUrl()}/auth/refresh`, { refreshToken });
+          }>(`${getApiBaseUrl()}/auth/refresh`, { refreshToken }, { timeout: 15_000 });
           authStore.setSession(refreshRes.data.data);
           originalRequest.headers.Authorization = `Bearer ${refreshRes.data.data.accessToken}`;
           return apiClient(originalRequest);
@@ -148,7 +148,7 @@ function toApiError(error: AxiosError): ApiError {
   }
 
   const body = error.response?.data as
-    | { message?: string; error?: { code?: string } }
+    | { message?: string; code?: string; error?: { code?: string } }
     | undefined;
 
   const status = error.response?.status ?? null;
@@ -156,7 +156,8 @@ function toApiError(error: AxiosError): ApiError {
     body?.message ??
     (status ? `Request failed (${status})` : 'Network error. Is the backend running?');
 
-  return new ApiError(message, status, body?.error?.code ?? null);
+  // The API puts `code` at the top level of the envelope.
+  return new ApiError(message, status, body?.code ?? body?.error?.code ?? null);
 }
 
 /**

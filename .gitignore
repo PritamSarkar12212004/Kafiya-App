@@ -53,6 +53,12 @@ yarn-error.log
 **/fastlane/screenshots
 **/fastlane/test_output
 
+# Release signing material
+android/keystore.properties
+*.jks
+*.keystore
+!android/app/debug.keystore
+
 # Bundle artifact
 *.jsbundle
 
