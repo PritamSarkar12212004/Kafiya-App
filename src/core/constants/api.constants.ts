@@ -7,11 +7,11 @@
 
 export const API_PREFIX = '/api/v1';
 
-/** Dev host machine (works on both emulator + USB device with `adb reverse tcp:4000 tcp:4000`). */
-export const DEV_API_ORIGIN = 'http://localhost:4000';
+/** Dev host machine (works on both emulator + USB device with `adb reverse tcp:4006 tcp:4006`). */
+export const DEV_API_ORIGIN = 'http://localhost:4006';
 
 /** Android emulator fallback when `adb reverse` is not active. */
-export const EMULATOR_FALLBACK_ORIGIN = 'http://10.0.2.2:4000';
+export const EMULATOR_FALLBACK_ORIGIN = 'http://10.0.2.2:4006';
 
 /** Production HTTPS domain — swap when the backend is deployed. */
 export const PROD_API_ORIGIN = 'https://api.kafiya.app';
