@@ -1,7 +1,7 @@
 export const API_PREFIX = '/api/v1';
-export const DEV_API_ORIGIN = 'https://kafiya-be.wishboxpaperdecorcompany.com';
+export const DEV_API_ORIGIN = 'https://kafiya-backend.vercel.app';
 export const EMULATOR_FALLBACK_ORIGIN =
-  'https://kafiya-be.wishboxpaperdecorcompany.com';
+  'https://kafiya-backend.vercel.ap';
 export const PROD_API_ORIGIN = 'https://kafiya-be.wishboxpaperdecorcompany.com';
 
 export const DEV_WEB_ORIGIN = 'https://www.kafiya.wishboxpaperdecorcompany.com';
