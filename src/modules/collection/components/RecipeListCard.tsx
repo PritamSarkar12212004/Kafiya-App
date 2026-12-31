@@ -27,7 +27,11 @@ export const RecipeListCard = memo(function RecipeListCardItem({
     <Pressable
       onPress={() => onPress(item)}
       accessibilityRole="button"
-      style={({ pressed }) => [s.recipeCard, pressed && theme.styles.cardPressed]}>
+      style={({ pressed }) => [
+        s.recipeCard,
+        pressed && theme.styles.cardPressed,
+      ]}
+    >
       <View style={s.rankBadge}>
         <Coffee size={22} color={theme.colors.onPrimary} strokeWidth={1.9} />
       </View>
