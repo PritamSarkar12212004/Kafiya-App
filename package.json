@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "android": "adb reverse tcp:4000 tcp:4000 || true && react-native run-android",
+    "android": "node -e \"try{require('child_process').execSync('adb reverse tcp:4006 tcp:4006',{stdio:'ignore'})}catch(e){}\" && react-native run-android",
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",

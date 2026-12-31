@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import {
   Animated,
   type DimensionValue,
@@ -21,7 +21,7 @@ type SkeletonBoxProps = {
  * Memoized + driven by {@link useSkeletonPulse}, so re-renders of the parent
  * never restart or duplicate the shimmer animation.
  */
-export const SkeletonBox = memo(function SkeletonBox({
+export const SkeletonBox = memo(function SkeletonBoxItem({
   width = '100%',
   height,
   borderRadius,
@@ -29,6 +29,14 @@ export const SkeletonBox = memo(function SkeletonBox({
 }: SkeletonBoxProps) {
   const { theme } = useTheme();
   const pulse = useSkeletonPulse();
+  const opacity = useMemo(
+    () =>
+      pulse.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0.5, 1],
+      }),
+    [pulse],
+  );
 
   return (
     <Animated.View
@@ -38,10 +46,7 @@ export const SkeletonBox = memo(function SkeletonBox({
           height,
           borderRadius: borderRadius ?? theme.radius.sm,
           backgroundColor: theme.colors.skeleton,
-          opacity: pulse.interpolate({
-            inputRange: [0, 1],
-            outputRange: [0.5, 1],
-          }),
+          opacity,
         },
         style,
       ]}

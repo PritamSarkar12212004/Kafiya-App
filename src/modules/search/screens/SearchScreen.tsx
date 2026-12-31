@@ -82,11 +82,13 @@ const SearchScreen = () => {
     [handleRecipePress],
   );
 
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = recipesQuery;
+
   const handleEndReached = useCallback(() => {
-    if (recipesQuery.hasNextPage && !recipesQuery.isFetchingNextPage) {
-      recipesQuery.fetchNextPage();
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
     }
-  }, [recipesQuery]);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
     <ScreenContainer edges={['bottom']}>

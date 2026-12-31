@@ -97,13 +97,67 @@ type RetryableConfig = InternalAxiosRequestConfig & {
   _authRetry?: boolean;
 };
 
+const PUBLIC_AUTH_ENDPOINTS = new Set([
+  '/auth/otp/request',
+  '/auth/otp/resend',
+  '/auth/otp/verify',
+  '/auth/google',
+  '/auth/demo-login',
+  '/auth/refresh',
+]);
+
+function isPublicAuthUrl(url?: string): boolean {
+  if (!url) return false;
+  const path = url.split('?')[0] ?? '';
+  return PUBLIC_AUTH_ENDPOINTS.has(path);
+}
+
+/**
+ * Single-flight mutex for refresh token rotation. The backend deletes the old
+ * refresh token on first use, so concurrent 401s must await one shared refresh
+ * request instead of racing and wiping the newly minted session.
+ */
+let inflightRefreshPromise: Promise<string> | null = null;
+
+async function refreshAccessTokenSingleFlight(): Promise<string> {
+  if (inflightRefreshPromise) return inflightRefreshPromise;
+
+  const { refreshToken } = authStore.getSnapshot();
+  if (!refreshToken) {
+    authStore.clearSession();
+    throw new Error('No refresh token available');
+  }
+
+  inflightRefreshPromise = axios
+    .post<{ data: { user: any; accessToken: string; refreshToken: string } }>(
+      `${getApiBaseUrl()}/auth/refresh`,
+      { refreshToken },
+      { timeout: 15_000 },
+    )
+    .then((refreshRes) => {
+      authStore.setSession(refreshRes.data.data);
+      return refreshRes.data.data.accessToken;
+    })
+    .catch((err) => {
+      authStore.clearSession();
+      throw err;
+    })
+    .finally(() => {
+      inflightRefreshPromise = null;
+    });
+
+  return inflightRefreshPromise;
+}
+
 apiClient.interceptors.response.use(
   response => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as RetryableConfig | undefined;
 
     const shouldTryEmulatorFallback =
+      __DEV__ &&
       Platform.OS === 'android' &&
+      DEV_API_ORIGIN !== EMULATOR_FALLBACK_ORIGIN &&
       activeOrigin === DEV_API_ORIGIN &&
       !error.response &&
       !!originalRequest &&
@@ -117,24 +171,16 @@ apiClient.interceptors.response.use(
     }
 
     const is401 = error.response?.status === 401;
-    const isAuthEndpoint = originalRequest?.url?.startsWith('/auth/') ?? false;
+    const isPublicAuth = isPublicAuthUrl(originalRequest?.url);
 
-    if (is401 && !isAuthEndpoint && originalRequest && !originalRequest._authRetry) {
-      const { refreshToken } = authStore.getSnapshot();
-      if (refreshToken) {
-        originalRequest._authRetry = true;
-        try {
-          const refreshRes = await axios.post<{
-            data: { user: any; accessToken: string; refreshToken: string };
-          }>(`${getApiBaseUrl()}/auth/refresh`, { refreshToken }, { timeout: 15_000 });
-          authStore.setSession(refreshRes.data.data);
-          originalRequest.headers.Authorization = `Bearer ${refreshRes.data.data.accessToken}`;
-          return apiClient(originalRequest);
-        } catch {
-          authStore.clearSession();
-        }
-      } else {
-        authStore.clearSession();
+    if (is401 && !isPublicAuth && originalRequest && !originalRequest._authRetry) {
+      originalRequest._authRetry = true;
+      try {
+        const nextAccessToken = await refreshAccessTokenSingleFlight();
+        originalRequest.headers.Authorization = `Bearer ${nextAccessToken}`;
+        return apiClient(originalRequest);
+      } catch {
+        // Session already cleared inside refreshAccessTokenSingleFlight.
       }
     }
 

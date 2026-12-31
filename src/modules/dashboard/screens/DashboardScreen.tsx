@@ -15,7 +15,6 @@ import { NetworkErrorState } from '../../../core/components/states/NetworkErrorS
 import { useT } from '../../../core/i18n/translations';
 import { RECIPE_PAGE_SIZE } from '../../../core/constants/api.constants';
 import type { RootStackParamList } from '../../../core/navigation/RootNavigation';
-import { popup } from '../../../core/store/popupStore';
 import { AppText, useTheme } from '../../../core/theme';
 import { useCategories, useRecipes } from '../../catalog/hooks';
 import type {
@@ -34,6 +33,9 @@ import { FAMOUS_CARD_WIDTH, useDashboardStyles } from '../styles/dashboard.style
 
 type DashboardNavigation = NativeStackNavigationProp<RootStackParamList>;
 
+const EMPTY_RECIPES: WorldFamousCoffee[] = [];
+const EMPTY_CATEGORIES: CoffeeCategoryItem[] = [];
+
 const recipeKeyExtractor = (item: WorldFamousCoffee) => item.id;
 const categoryKeyExtractor = (item: CoffeeCategoryItem) => item.id;
 
@@ -49,9 +51,11 @@ const DashboardScreen = () => {
 
   const recipesQuery = useRecipes({ limit: RECIPE_PAGE_SIZE, gearFilter });
   const categoriesQuery = useCategories();
+  const { refetch: refetchRecipes } = recipesQuery;
+  const { refetch: refetchCategories } = categoriesQuery;
 
-  const recipes = recipesQuery.data?.items ?? [];
-  const categories = categoriesQuery.data ?? [];
+  const recipes = recipesQuery.data?.items ?? EMPTY_RECIPES;
+  const categories = categoriesQuery.data ?? EMPTY_CATEGORIES;
   const isFirstLoad = recipesQuery.isLoading || categoriesQuery.isLoading;
   const error = (recipesQuery.error ?? categoriesQuery.error) as Error | null;
   const isRefreshing = recipesQuery.isRefetching || categoriesQuery.isRefetching;
@@ -66,9 +70,9 @@ const DashboardScreen = () => {
   );
 
   const handleRefresh = useCallback(() => {
-    recipesQuery.refetch();
-    categoriesQuery.refetch();
-  }, [recipesQuery, categoriesQuery]);
+    refetchRecipes();
+    refetchCategories();
+  }, [refetchRecipes, refetchCategories]);
 
   const handleFamousPress = useCallback(
     (item: WorldFamousCoffee) => {
@@ -152,10 +156,10 @@ const DashboardScreen = () => {
         <View style={s.sectionHeader}>
           <View>
             <AppText variant="overline" tone="tertiary">
-              SIGNATURE ROASTS
+              {t.signatureRoasts}
             </AppText>
             <AppText variant="h2">
-              {gearFilter === 'all' ? 'Iconic Picks' : 'Ready to Brew'}
+              {gearFilter === 'all' ? t.iconicPicks : t.readyToBrew}
             </AppText>
           </View>
           <View style={s.sectionCount}>
@@ -198,9 +202,9 @@ const DashboardScreen = () => {
         <View style={s.sectionHeader}>
           <View>
             <AppText variant="overline" tone="tertiary">
-              BY MOOD &amp; CRAFT
+              {t.byMoodCraft}
             </AppText>
-            <AppText variant="h2">Brew Collections</AppText>
+            <AppText variant="h2">{t.brewCollections}</AppText>
           </View>
           <View style={s.sectionCount}>
             <AppText variant="caption" tone="secondary">
@@ -221,8 +225,13 @@ const DashboardScreen = () => {
       s,
       scrollX,
       snapInterval,
+      t.brewCollections,
+      t.byMoodCraft,
       t.dialInCup,
+      t.iconicPicks,
       t.morningPour,
+      t.readyToBrew,
+      t.signatureRoasts,
       theme.colors.text,
       theme.styles.cardPressed,
       theme.styles.emptyState,

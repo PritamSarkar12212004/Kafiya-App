@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { ArrowUpRight, Coffee } from 'lucide-react-native';
 import { SkeletonImage } from '../../../core/components';
@@ -25,7 +25,7 @@ type WorldFamousCardProps = {
  * Luxury dark-espresso poster card with 60fps native-driver swipe interpolation
  * (scale, lift, and focus opacity) for the Iconic 10 horizontal carousel.
  */
-export const WorldFamousCard = memo(function WorldFamousCard({
+export const WorldFamousCard = memo(function WorldFamousCardItem({
   item,
   index,
   scrollX,
@@ -35,29 +35,35 @@ export const WorldFamousCard = memo(function WorldFamousCard({
   const { theme } = useTheme();
   const s = useDashboardStyles();
 
-  const inputRange = [
-    (index - 1) * snapInterval,
-    index * snapInterval,
-    (index + 1) * snapInterval,
-  ];
+  const animatedStyle = useMemo(() => {
+    const inputRange = [
+      (index - 1) * snapInterval,
+      index * snapInterval,
+      (index + 1) * snapInterval,
+    ];
 
-  const scale = scrollX.interpolate({
-    inputRange,
-    outputRange: [0.95, 1, 0.95],
-    extrapolate: 'clamp',
-  });
-
-  const translateY = scrollX.interpolate({
-    inputRange,
-    outputRange: [4, 0, 4],
-    extrapolate: 'clamp',
-  });
+    return {
+      transform: [
+        {
+          scale: scrollX.interpolate({
+            inputRange,
+            outputRange: [0.95, 1, 0.95],
+            extrapolate: 'clamp',
+          }),
+        },
+        {
+          translateY: scrollX.interpolate({
+            inputRange,
+            outputRange: [4, 0, 4],
+            extrapolate: 'clamp',
+          }),
+        },
+      ],
+    };
+  }, [index, scrollX, snapInterval]);
 
   return (
-    <Animated.View
-      style={{
-        transform: [{ scale }, { translateY }],
-      }}>
+    <Animated.View style={animatedStyle}>
       <Pressable
         onPress={() => onPress(item)}
         accessibilityRole="button"

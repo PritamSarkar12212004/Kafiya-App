@@ -39,11 +39,18 @@ let state: AuthSessionState = {
   isHydrated: false,
 };
 
+let mutationVersion = 0;
+
 const listeners = new Set<() => void>();
+const clearListeners = new Set<() => void>();
 
 function emit() {
   listeners.forEach((listener) => listener());
 }
+
+const isTestEnv =
+  (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env
+    ?.NODE_ENV === 'test';
 
 async function saveSecureSession(payload: {
   user: AuthUser;
@@ -59,10 +66,13 @@ async function saveSecureSession(payload: {
     // Ensure no legacy plaintext copy remains.
     await AsyncStorage.removeItem(LEGACY_AUTH_STORAGE_KEY).catch(() => {});
   } catch {
-    // Fallback for test/non-native environments where Keychain is unavailable.
-    await AsyncStorage.setItem(LEGACY_AUTH_STORAGE_KEY, serialized).catch(
-      () => {},
-    );
+    // Only allow plaintext AsyncStorage fallback in unit tests; in real app
+    // builds keep the session in memory rather than downgrading to plaintext disk.
+    if (isTestEnv) {
+      await AsyncStorage.setItem(LEGACY_AUTH_STORAGE_KEY, serialized).catch(
+        () => {},
+      );
+    }
   }
 }
 
@@ -105,10 +115,20 @@ export const authStore = {
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
+  onClearSession: (listener: () => void) => {
+    clearListeners.add(listener);
+    return () => {
+      clearListeners.delete(listener);
+    };
+  },
 
   async hydrate() {
     if (state.isHydrated) return;
+    const versionAtStart = mutationVersion;
     const parsed = await loadSecureSession();
+    // Abort if setSession() or clearSession() ran while storage was loading.
+    if (mutationVersion !== versionAtStart) return;
+
     if (parsed?.user && parsed.accessToken && parsed.refreshToken) {
       state = {
         user: parsed.user,
@@ -129,6 +149,7 @@ export const authStore = {
     accessToken: string;
     refreshToken: string;
   }) => {
+    mutationVersion += 1;
     state = {
       user: payload.user,
       accessToken: payload.accessToken,
@@ -137,10 +158,11 @@ export const authStore = {
       isHydrated: true,
     };
     emit();
-    void saveSecureSession(payload);
+    saveSecureSession(payload).catch(() => {});
   },
 
   clearSession: () => {
+    mutationVersion += 1;
     state = {
       user: null,
       accessToken: null,
@@ -149,6 +171,11 @@ export const authStore = {
       isHydrated: true,
     };
     emit();
+    clearListeners.forEach((cb) => {
+      try {
+        cb();
+      } catch {}
+    });
     Keychain.resetGenericPassword({ service: KEYCHAIN_SERVICE }).catch(
       () => {},
     );

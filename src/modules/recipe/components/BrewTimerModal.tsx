@@ -74,6 +74,9 @@ export function BrewTimerModal({
       setRunning(false);
       warnedRef.current = false;
       finishedRef.current = false;
+    } else {
+      // Stop ticking immediately when the modal is dismissed so background alerts don't fire.
+      setRunning(false);
     }
   }, [visible, initialStepIndex, steps]);
 
@@ -86,29 +89,27 @@ export function BrewTimerModal({
   }, [stepIdx, steps]);
 
   useEffect(() => {
-    if (!running || !hasTimer || secondsLeft <= 0) return;
+    if (!visible || !running || !hasTimer) return;
     const id = setInterval(() => {
-      setSecondsLeft((prev: number) => {
-        const next = Math.max(0, prev - 1);
-
-        // 5-second warning alert (only if timer started above 5s)
-        if (next === 5 && initialSec > 5 && !warnedRef.current) {
-          warnedRef.current = true;
-          triggerFiveSecondAlert(soundEnabled);
-        }
-
-        // 0-second distinct completion alert
-        if (next === 0 && !finishedRef.current) {
-          finishedRef.current = true;
-          setRunning(false);
-          triggerTimerCompleteAlert(soundEnabled);
-        }
-
-        return next;
-      });
+      setSecondsLeft((prev: number) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(id);
-  }, [running, hasTimer, secondsLeft, initialSec, soundEnabled]);
+  }, [visible, running, hasTimer]);
+
+  useEffect(() => {
+    if (!visible || !running || !hasTimer) return;
+
+    if (secondsLeft === 5 && initialSec > 5 && !warnedRef.current) {
+      warnedRef.current = true;
+      triggerFiveSecondAlert(soundEnabled);
+    }
+
+    if (secondsLeft === 0 && !finishedRef.current) {
+      finishedRef.current = true;
+      setRunning(false);
+      triggerTimerCompleteAlert(soundEnabled);
+    }
+  }, [visible, running, hasTimer, secondsLeft, initialSec, soundEnabled]);
 
   const handleResetTimer = () => {
     setRunning(false);
@@ -127,7 +128,7 @@ export function BrewTimerModal({
   };
 
   const isFirst = stepIdx === 0;
-  const isLast = stepIdx === steps.length - 1;
+  const isLast = steps.length === 0 || stepIdx >= steps.length - 1;
   const isWarningPhase = hasTimer && running && secondsLeft > 0 && secondsLeft <= 5;
   const isDonePhase = hasTimer && secondsLeft === 0;
 

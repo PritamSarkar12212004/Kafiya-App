@@ -11,12 +11,17 @@ type Props = {
 };
 
 /** Editorial recipe row used by collection and search lists. */
-export const RecipeListCard = memo(function RecipeListCard({
+export const RecipeListCard = memo(function RecipeListCardItem({
   item,
   onPress,
 }: Props) {
   const { theme } = useTheme();
   const s = useCollectionStyles();
+  const methodUpper = item.method.toUpperCase();
+  const overline =
+    item.origin && item.origin.toUpperCase() !== methodUpper
+      ? `${item.origin} · ${methodUpper}`
+      : methodUpper;
 
   return (
     <Pressable
@@ -29,7 +34,7 @@ export const RecipeListCard = memo(function RecipeListCard({
 
       <View style={s.cardBody}>
         <AppText variant="overline" tone="gold">
-          {item.origin} · {item.method.toUpperCase()}
+          {overline}
         </AppText>
         <AppText variant="title" numberOfLines={1}>
           {item.name}

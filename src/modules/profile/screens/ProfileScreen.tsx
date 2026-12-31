@@ -24,7 +24,7 @@ import { useLocales } from '../../../core/i18n/translations';
 import { useAuthStore, authStore } from '../../../core/store/authStore';
 import { useLocale } from '../../../core/store/localeStore';
 import { makeStyles, useTheme } from '../../../core/theme';
-import { queryClient } from '../../../core/util/queryClient';
+import { APP_VERSION } from '../../../core/version';
 import type { RootStackParamList } from '../../../core/navigation/RootNavigation';
 import { authApi } from '../../auth/services/authApi';
 import { useLegalDocs } from '../../legal/api/legal.api';
@@ -46,7 +46,7 @@ const ProfileScreen = () => {
         await authApi.logout(refreshToken).catch(() => {});
       }
     } finally {
-      queryClient.clear();
+      // authStore.clearSession also clears queryClient, persisted cache, and brewSession.
       authStore.clearSession();
       setLoggingOut(false);
     }
@@ -212,7 +212,7 @@ const ProfileScreen = () => {
                     key={idx}
                     style={[s.row, idx === 1 && s.rowLast]}>
                     <SkeletonBox width={36} height={36} borderRadius={18} />
-                    <View style={[s.rowText, { gap: 6 }]}>
+                    <View style={[s.rowText, s.skeletonGap]}>
                       <SkeletonBox width="52%" height={14} borderRadius={6} />
                       <SkeletonBox width="78%" height={11} borderRadius={5} />
                     </View>
@@ -274,7 +274,7 @@ const ProfileScreen = () => {
             480+ coffee recipes, brew ratios and café-grade method notes.
           </AppText>
           <AppText variant="caption" tone="tertiary">
-            Version 1.0
+            Version {APP_VERSION}
           </AppText>
         </View>
 
@@ -461,6 +461,9 @@ const useStyles = makeStyles(({ colors, spacing, radius, size, shadow }) => ({
   rowText: {
     flex: 1,
     gap: 1,
+  },
+  skeletonGap: {
+    gap: 6,
   },
   valuePill: {
     paddingHorizontal: spacing.sm,

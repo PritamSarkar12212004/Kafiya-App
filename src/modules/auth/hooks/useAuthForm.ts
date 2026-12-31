@@ -5,6 +5,8 @@ import { authApi } from '../services/authApi';
 export const AUTH_COUNTRY_CODE = '+91';
 const MAX_PHONE_DIGITS = 10;
 
+const INDIAN_PHONE_RE = /^[6-9]\d{9}$/;
+
 type UseAuthFormOptions = {
   onOtpSent?: (phone: string) => void;
 };
@@ -16,7 +18,7 @@ export function useAuthForm(options: UseAuthFormOptions = {}) {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const digitsOnly = phone.replace(/\D/g, '');
-  const isPhoneValid = digitsOnly.length === MAX_PHONE_DIGITS;
+  const isPhoneValid = INDIAN_PHONE_RE.test(digitsOnly);
 
   const onPhoneChange = useCallback(
     (value: string) => {
@@ -49,15 +51,7 @@ export function useAuthForm(options: UseAuthFormOptions = {}) {
 
     try {
       const res = await authApi.requestOtp(digitsOnly);
-      if (res.data?.isDemoReviewer) {
-        // The reviewer phone uses a fixed server-side code: opening a session
-        // from the demo card is the intended path, so say so instead of
-        // leaving the reviewer staring at an empty OTP screen.
-        popup.info(
-          'Reviewer account',
-          'This number uses the reviewer sign-in. Go back and tap “Continue as reviewer”.',
-        );
-      } else if (__DEV__ && res.data?.devOtp) {
+      if (__DEV__ && res.data?.devOtp) {
         popup.info(
           'Dev OTP Code',
           `Use verification code: ${res.data.devOtp}`,

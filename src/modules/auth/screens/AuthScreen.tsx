@@ -28,8 +28,9 @@ const AuthScreen = () => {
   const s = useAuthStyles();
   const [step, setStep] = useState<AuthStep>('phone');
 
+  const handleOtpSent = useCallback(() => setStep('otp'), []);
   const form = useAuthForm({
-    onOtpSent: () => setStep('otp'),
+    onOtpSent: handleOtpSent,
   });
   const otp = useOtpVerification(form.phone);
   const { startOtpSession, resetOtp } = otp;

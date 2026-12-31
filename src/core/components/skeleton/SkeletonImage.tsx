@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
-  Image,
   StyleSheet,
   View,
   type ImageResizeMode,
@@ -40,13 +39,22 @@ export function SkeletonImage({
   const fade = useRef(new Animated.Value(0)).current;
   const pulse = useSkeletonPulse();
 
+  const pulseOpacity = useMemo(
+    () =>
+      pulse.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0.5, 1],
+      }),
+    [pulse],
+  );
+
   useEffect(() => {
     setLoading(Boolean(uri));
     setFailed(false);
     fade.setValue(0);
   }, [uri, fade]);
 
-  const handleLoadEnd = () => {
+  const handleLoad = () => {
     setLoading(false);
     Animated.timing(fade, {
       toValue: 1,
@@ -74,7 +82,7 @@ export function SkeletonImage({
         source={{ uri }}
         style={[styles.image, { borderRadius }, style, { opacity: fade }]}
         resizeMode={resizeMode}
-        onLoadEnd={handleLoadEnd}
+        onLoad={handleLoad}
         onError={handleError}
       />
       {loading ? (
@@ -85,10 +93,7 @@ export function SkeletonImage({
             styles.skeleton,
             {
               borderRadius,
-              opacity: pulse.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.5, 1],
-              }),
+              opacity: pulseOpacity,
             },
           ]}
         />

@@ -10,6 +10,14 @@ import { APP_VERSION, compareVersions } from '../version';
 const DEFAULT_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.suyukt.kafiya';
 
+function resolveSafeStoreUrl(raw?: string | null): string {
+  const trimmed = raw?.trim();
+  if (trimmed && /^(https:\/\/|market:\/\/|itms-apps:\/\/)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return DEFAULT_STORE_URL;
+}
+
 /**
  * Force-update gate driven by remote AppConfig. Older builds cannot dismiss
  * this screen; the only action is opening the store listing.
@@ -26,7 +34,7 @@ export function VersionGateOverlay() {
     return null;
   }
 
-  const storeUrl = config?.playStoreUrl?.trim() || DEFAULT_STORE_URL;
+  const storeUrl = resolveSafeStoreUrl(config?.playStoreUrl);
 
   return (
     <Modal
@@ -57,7 +65,7 @@ export function VersionGateOverlay() {
             variant="gold"
             size="lg"
             onPress={() => {
-              void Linking.openURL(storeUrl).catch(() => {});
+              Linking.openURL(storeUrl).catch(() => {});
             }}
             style={s.button}
           />

@@ -115,15 +115,19 @@ export function NetworkErrorState({
     if (!onRetry || autoRetrySeconds <= 0 || isRetrying) return undefined;
 
     const id = setInterval(() => {
-      setSecondsLeft(current => {
-        if (current > 1) return current - 1;
-        retryRef.current?.();
-        return autoRetrySeconds;
-      });
+      setSecondsLeft(current => (current > 0 ? current - 1 : 0));
     }, 1000);
 
     return () => clearInterval(id);
   }, [autoRetrySeconds, isRetrying, onRetry]);
+
+  useEffect(() => {
+    if (!onRetry || autoRetrySeconds <= 0 || isRetrying) return;
+    if (secondsLeft === 0) {
+      setSecondsLeft(autoRetrySeconds);
+      retryRef.current?.();
+    }
+  }, [secondsLeft, autoRetrySeconds, isRetrying, onRetry]);
 
   const enter = useRef(new Animated.Value(0)).current;
   useEffect(() => {

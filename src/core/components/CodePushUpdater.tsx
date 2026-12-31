@@ -38,6 +38,7 @@ export function CodePushUpdater() {
   const [totalBytes, setTotalBytes] = useState(0);
   const [isRestarting, setIsRestarting] = useState(false);
   const isSyncingRef = useRef(false);
+  const lastCheckedAtRef = useRef(0);
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -62,9 +63,13 @@ export function CodePushUpdater() {
     return () => loop.stop();
   }, [phase, pulseAnim]);
 
-  const runSync = useCallback(async () => {
+  const runSync = useCallback(async (force = false) => {
     if (__DEV__ || isSyncingRef.current) return;
+    const now = Date.now();
+    // Avoid hammering CodePush on every brief notification shade pull / app switch.
+    if (!force && now - lastCheckedAtRef.current < 10 * 60 * 1000) return;
     isSyncingRef.current = true;
+    lastCheckedAtRef.current = now;
     try {
       const pending = await codePush.getUpdateMetadata(
         codePush.UpdateState.PENDING,
@@ -112,10 +117,10 @@ export function CodePushUpdater() {
   }, []);
 
   useEffect(() => {
-    void runSync();
+    runSync(true).catch(() => {});
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        void runSync();
+        runSync(false).catch(() => {});
       }
     });
     return () => sub.remove();

@@ -16,9 +16,11 @@ import { VersionGateOverlay } from './src/core/components/VersionGateOverlay';
 import { useRealtimeSync } from './src/core/hooks/useRealtimeSync';
 import RootNavigation from './src/core/navigation/RootNavigation';
 import { authStore } from './src/core/store/authStore';
+import { brewSession } from './src/core/store/brewSessionStore';
 import { localeStore } from './src/core/store/localeStore';
 import { ThemeProvider, ThemedStatusBar, useTheme } from './src/core/theme';
 import {
+  clearPersistedQueryCache,
   hydrateQueryCache,
   queryClient,
   subscribeQueryCachePersistence,
@@ -47,9 +49,17 @@ const App = () => {
   useEffect(() => {
     authStore.hydrate();
     localeStore.hydrate();
-    void hydrateQueryCache();
+    hydrateQueryCache().catch(() => {});
     Orientation.lockToPortrait();
-    return subscribeQueryCachePersistence();
+    const unsubPersist = subscribeQueryCachePersistence();
+    const unsubAuthClear = authStore.onClearSession(() => {
+      clearPersistedQueryCache().catch(() => {});
+      brewSession.resetToday();
+    });
+    return () => {
+      unsubPersist();
+      unsubAuthClear();
+    };
   }, []);
 
   return (

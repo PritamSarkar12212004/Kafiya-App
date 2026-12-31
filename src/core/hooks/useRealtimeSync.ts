@@ -29,20 +29,16 @@ function isCatalogScope(scope: CatalogUpdatedPayload['scope'], target: string): 
   return scope === target || scope === 'catalog' || scope === 'all' || !scope;
 }
 
-/**
- * Holds the single Socket.IO connection for the whole app.
- *
- * Connects for **everyone**, signed in or not, because the maintenance overlay
- * and the public catalog must react to admin-console changes before login. A
- * token (when present) is passed along so the socket also joins its private
- * `user:<id>` room for role changes.
- *
- * Two safety nets so a live change can never be missed:
- * - the socket follows the API origin when the Android emulator fallback swaps
- *   `localhost` for `10.0.2.2`;
- * - while the socket is disconnected, the public config is polled, so the
- *   maintenance screen still appears even on a network that blocks websockets.
- */
+/** Serverless hosts like Vercel do not support persistent Socket.IO upgrades. */
+function supportsSocketOrigin(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return !host.endsWith('.vercel.app');
+  } catch {
+    return false;
+  }
+}
+
 export function useRealtimeSync() {
   const queryClient = useQueryClient();
   const { accessToken, isHydrated } = useAuthStore();
@@ -51,6 +47,9 @@ export function useRealtimeSync() {
   /** Origin currently used by the REST layer — re-target the socket with it. */
   const [origin, setOrigin] = useState<string>(() => getApiOrigin());
   const [connected, setConnected] = useState(false);
+  const [isForeground, setIsForeground] = useState(
+    () => AppState.currentState === 'active',
+  );
 
   tokenRef.current = accessToken;
 
@@ -60,7 +59,9 @@ export function useRealtimeSync() {
   // Coming back from the background: reconnect and revalidate stale data.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState !== 'active') return;
+      const active = nextState === 'active';
+      setIsForeground(active);
+      if (!active) return;
 
       queryClient.invalidateQueries({ queryKey: APP_CONFIG_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['recipes'] });
@@ -77,13 +78,21 @@ export function useRealtimeSync() {
     return () => sub.remove();
   }, [queryClient]);
 
+  // Re-identify on token rotation without tearing down the live socket.
   useEffect(() => {
-    // Wait for the session to be read from storage so we don't open a guest
-    // socket and immediately tear it down again.
-    if (!isHydrated) return;
+    const socket = socketRef.current;
+    if (socket && socket.connected && accessToken) {
+      socket.emit('auth:refresh', accessToken);
+    }
+  }, [accessToken]);
+
+  useEffect(() => {
+    // Wait for the session to be read from storage, and skip Socket.IO when
+    // targeting serverless deployments (prevents infinite 404 reconnect storms).
+    if (!isHydrated || !supportsSocketOrigin(origin)) return;
 
     const socket = io(origin, {
-      auth: accessToken ? { token: accessToken } : {},
+      auth: tokenRef.current ? { token: tokenRef.current } : {},
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -145,12 +154,12 @@ export function useRealtimeSync() {
       socketRef.current = null;
       setConnected(false);
     };
-  }, [accessToken, origin, isHydrated, queryClient]);
+  }, [origin, isHydrated, queryClient]);
 
-  // Fallback while the socket is down (blocked websockets, wrong host, etc.):
-  // the maintenance overlay depends on this landing quickly.
+  // Fallback while the socket is down (or serverless mode): poll config ONLY
+  // while the app is in the foreground so backgrounded apps don't drain battery.
   useEffect(() => {
-    if (connected) return undefined;
+    if (connected || !isForeground) return undefined;
 
     let delay = CONFIG_POLL_BASE_MS;
     let timer: ReturnType<typeof setTimeout>;
@@ -163,5 +172,5 @@ export function useRealtimeSync() {
 
     timer = setTimeout(tick, delay);
     return () => clearTimeout(timer);
-  }, [connected, queryClient]);
+  }, [connected, isForeground, queryClient]);
 }

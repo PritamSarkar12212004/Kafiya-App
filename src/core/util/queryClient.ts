@@ -10,6 +10,8 @@ import {
 const CACHE_STORAGE_KEY = '@kafiya/query_cache_v1';
 const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const PERSIST_DEBOUNCE_MS = 1500;
+const MAX_PERSISTED_ENTRIES = 25;
+const MAX_PERSISTED_BYTES = 450_000;
 const PERSISTABLE_ROOT_KEYS = new Set([
   'recipes',
   'categories',
@@ -46,6 +48,11 @@ export const queryClient = new QueryClient({
   },
 });
 
+export async function clearPersistedQueryCache(): Promise<void> {
+  queryClient.clear();
+  await AsyncStorage.removeItem(CACHE_STORAGE_KEY).catch(() => {});
+}
+
 /**
  * Restores non-sensitive catalog queries from AsyncStorage so offline cold
  * launches render cached recipes instead of an empty skeleton screen.
@@ -64,6 +71,10 @@ export async function hydrateQueryCache(): Promise<void> {
         entry.updatedAt >= cutoff &&
         entry.data !== undefined
       ) {
+        const existingState = queryClient.getQueryState(entry.queryKey);
+        if (existingState && existingState.dataUpdatedAt >= entry.updatedAt) {
+          continue;
+        }
         queryClient.setQueryData(entry.queryKey, entry.data, {
           updatedAt: entry.updatedAt,
         });
@@ -76,7 +87,7 @@ export async function hydrateQueryCache(): Promise<void> {
 
 /**
  * Subscribes to React Query cache updates and persists public catalog entries
- * to AsyncStorage on a debounce timer.
+ * to AsyncStorage on a debounce timer (bounded to avoid Android SQLite 2 MB limits).
  */
 export function subscribeQueryCachePersistence(): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -84,7 +95,7 @@ export function subscribeQueryCachePersistence(): () => void {
   const flush = () => {
     const now = Date.now();
     const cutoff = now - CACHE_MAX_AGE_MS;
-    const snapshot: CachedEntry[] = [];
+    const candidates: CachedEntry[] = [];
 
     for (const query of queryClient.getQueryCache().getAll()) {
       const rootKey = query.queryKey[0];
@@ -95,7 +106,7 @@ export function subscribeQueryCachePersistence(): () => void {
         query.state.data !== undefined &&
         query.state.dataUpdatedAt >= cutoff
       ) {
-        snapshot.push({
+        candidates.push({
           queryKey: query.queryKey,
           data: query.state.data,
           updatedAt: query.state.dataUpdatedAt,
@@ -103,7 +114,20 @@ export function subscribeQueryCachePersistence(): () => void {
       }
     }
 
-    AsyncStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(snapshot)).catch(
+    // Keep the most recently updated entries within size & count caps.
+    candidates.sort((a, b) => b.updatedAt - a.updatedAt);
+    const bounded: CachedEntry[] = [];
+    let approxBytes = 2;
+
+    for (const entry of candidates) {
+      if (bounded.length >= MAX_PERSISTED_ENTRIES) break;
+      const serialized = JSON.stringify(entry);
+      if (approxBytes + serialized.length + 1 > MAX_PERSISTED_BYTES) continue;
+      bounded.push(entry);
+      approxBytes += serialized.length + 1;
+    }
+
+    AsyncStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(bounded)).catch(
       () => {},
     );
   };

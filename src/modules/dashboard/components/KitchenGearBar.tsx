@@ -19,7 +19,7 @@ type KitchenGearBarProps = {
 /**
  * Interactive "What's in My Kitchen?" filter strip for quick gear matching.
  */
-export const KitchenGearBar = memo(function KitchenGearBar({
+export const KitchenGearBar = memo(function KitchenGearBarItem({
   selected,
   onSelect,
 }: KitchenGearBarProps) {

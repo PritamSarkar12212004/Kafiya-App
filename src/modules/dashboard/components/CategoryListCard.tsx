@@ -47,7 +47,7 @@ function CollectionIcon({
  * Full-width editorial category card with 1:1 framed artwork,
  * full untruncated title, sample drinks, and recipe count pill.
  */
-export const CategoryListCard = memo(function CategoryListCard({
+export const CategoryListCard = memo(function CategoryListCardItem({
   item,
   onPress,
 }: CategoryListCardProps) {

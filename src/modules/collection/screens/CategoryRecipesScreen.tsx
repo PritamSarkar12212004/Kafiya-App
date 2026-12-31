@@ -77,16 +77,24 @@ const CategoryRecipesScreen = () => {
     [handleRecipePress],
   );
 
+  const {
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    refetch: refetchRecipes,
+  } = recipesQuery;
+  const { refetch: refetchCategory } = categoryQuery;
+
   const handleEndReached = useCallback(() => {
-    if (recipesQuery.hasNextPage && !recipesQuery.isFetchingNextPage) {
-      recipesQuery.fetchNextPage();
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
     }
-  }, [recipesQuery]);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const handleRefresh = useCallback(() => {
-    recipesQuery.refetch();
-    categoryQuery.refetch();
-  }, [recipesQuery, categoryQuery]);
+    refetchRecipes();
+    refetchCategory();
+  }, [refetchRecipes, refetchCategory]);
 
   return (
     <ScreenContainer edges={['bottom']}>

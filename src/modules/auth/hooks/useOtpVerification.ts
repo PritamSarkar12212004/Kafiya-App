@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { authStore } from '../../../core/store/authStore';
 import { popup } from '../../../core/store/popupStore';
 import { authApi } from '../services/authApi';
@@ -39,9 +39,13 @@ export function useOtpVerification(
   const [error, setError] = useState<string | null>(null);
   const [resendSeconds, setResendSeconds] = useState(RESEND_COOLDOWN_SECONDS);
   const [timerActive, setTimerActive] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const resendingRef = useRef(false);
+
+  const isCounting = timerActive && resendSeconds > 0;
 
   useEffect(() => {
-    if (!timerActive || resendSeconds <= 0) {
+    if (!isCounting) {
       return;
     }
 
@@ -50,11 +54,12 @@ export function useOtpVerification(
     }, 1000);
 
     return () => clearInterval(id);
-  }, [timerActive, resendSeconds]);
+  }, [isCounting]);
 
   const isOtpValid = otp.length === OTP_LENGTH;
   const isVerifying = status === 'verifying';
-  const canResend = timerActive && resendSeconds === 0 && !isVerifying;
+  const canResend =
+    timerActive && resendSeconds === 0 && !isVerifying && !isResending;
 
   const startOtpSession = useCallback(() => {
     setOtp('');
@@ -116,10 +121,12 @@ export function useOtpVerification(
   }, [isOtpValid, onVerified, otp, phone]);
 
   const onResendOtp = useCallback(async () => {
-    if (!canResend) {
+    if (!canResend || resendingRef.current) {
       return;
     }
 
+    resendingRef.current = true;
+    setIsResending(true);
     try {
       const res = await authApi.resendOtp(phone);
       setOtp('');
@@ -136,6 +143,9 @@ export function useOtpVerification(
       const msg =
         e instanceof Error ? e.message : 'Could not resend OTP right now.';
       popup.error('Resend Failed', msg);
+    } finally {
+      resendingRef.current = false;
+      setIsResending(false);
     }
   }, [canResend, phone]);
 

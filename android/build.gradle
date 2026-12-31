@@ -18,4 +18,31 @@ buildscript {
     }
 }
 
+if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+    // Keep CMake/Ninja/Prefab staging paths well under Windows' 260-char MAX_PATH limit
+    // for the app and all autolinked native libraries (New Arch / Nitro / Gesture Handler).
+    // Must be declared BEFORE `com.facebook.react.rootproject` evaluates subprojects.
+    subprojects { subproject ->
+        subproject.plugins.withId("com.android.application") {
+            subproject.android {
+                externalNativeBuild {
+                    cmake {
+                        buildStagingDirectory = file("C:/k-cxx")
+                    }
+                }
+            }
+        }
+        subproject.plugins.withId("com.android.library") {
+            subproject.android {
+                externalNativeBuild {
+                    cmake {
+                        def shortId = Integer.toHexString(subproject.name.hashCode())
+                        buildStagingDirectory = file("C:/k-cxx/l/${shortId}")
+                    }
+                }
+            }
+        }
+    }
+}
+
 apply plugin: "com.facebook.react.rootproject"
